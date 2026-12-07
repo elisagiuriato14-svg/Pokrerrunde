@@ -6,11 +6,39 @@ window.PokerTable = (() => {
   const card = (c, cls = '') => !c ? `<div class="c back ${cls}"></div>` : c === '?' ? `<div class="c ghost ${cls}"></div>` :
     `<div class="c ${'hd'.includes(c[1]) ? 'red' : ''} ${cls}"><span class="r">${c[0] === 'T' ? '10' : esc(c[0])}</span>${SUIT[c[1]] || ''}</div>`;
   const cardTxt = c => (c[0] === 'T' ? '10' : c[0]) + SUIT[c[1]];
-  const DEN = [[1000, '#e3b341'], [500, '#7d4fd8'], [100, '#262626'], [25, '#1f9d55'], [5, '#d23a3a'], [1, '#eeeeee']];
-  function stack(v, cols = 4) {
-    v = Math.max(0, Math.floor(v || 0)); const out = [];
-    for (const [d, c] of DEN) { const n = Math.floor(v / d); if (n) { v -= n * d; out.push([Math.min(n, 10), c]); } if (out.length >= cols) break; }
-    return `<div class="stk">${out.map(([n, c]) => `<i style="--c:${c}">${'<b></b>'.repeat(n)}</i>`).join('')}</div>`;
+  // Casino-Chips: Farbe, Kantenstreifen, Mitte
+  const DEN = [[1000, '#d9a520', '#5a3a00', '#fff3c4'], [500, '#6b3fc4', '#fff', '#e9ddff'], [100, '#1d1d1f', '#fff', '#e8e8e8'],
+               [25, '#13894a', '#fff', '#d9f5e6'], [5, '#c62828', '#fff', '#ffe1e1'], [1, '#f2f2ee', '#1f5fbf', '#ffffff']];
+  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+  const RX = 20, RY = 9, T = 4.2, GAP = 41;
+  function chipCol(x, base, n, [, c, e, m], top) {
+    let g = `<ellipse cx="${x + RX}" cy="${base + T + 1.5}" rx="${RX + 1.5}" ry="${RY + 1}" fill="rgba(0,0,0,.38)"/>`;
+    for (let k = 0; k < n; k++) {
+      const y = base - k * T, jit = ((k * 7) % 3 - 1) * .5, cx = x + RX + jit;
+      g += `<path d="M${cx - RX},${y} v${T} a${RX},${RY} 0 0 0 ${2 * RX},0 v${-T} z" fill="${shade(c, .72)}"/>`;
+      for (const th of [-62, -22, 18, 58]) { const r = th * Math.PI / 180, sx = cx + RX * Math.sin(r), w = 5.2 * Math.cos(r), sy = y + RY * Math.cos(r);
+        g += `<rect x="${(sx - w / 2).toFixed(2)}" y="${(sy - .2).toFixed(2)}" width="${w.toFixed(2)}" height="${T}" fill="${e}" opacity=".92"/>`; }
+      g += `<path d="M${cx - RX},${y} v${T} a${RX},${RY} 0 0 0 ${2 * RX},0 v${-T} z" fill="url(#chS)"/>`;
+      g += `<ellipse cx="${cx}" cy="${y}" rx="${RX}" ry="${RY}" fill="${c}" stroke="${shade(c, .6)}" stroke-width=".5"/>`;
+      if (k === n - 1 || top) {
+        g += `<ellipse cx="${cx}" cy="${y}" rx="${RX - 2.2}" ry="${RY - 1}" fill="none" stroke="${e}" stroke-width="2.6" stroke-dasharray="4.2 3.6" opacity=".95"/>`
+          + `<ellipse cx="${cx}" cy="${y}" rx="${RX - 7}" ry="${RY - 3.2}" fill="${m}" stroke="${shade(c, .8)}" stroke-width=".8"/>`
+          + `<ellipse cx="${cx}" cy="${y}" rx="${RX - 9.5}" ry="${RY - 4.4}" fill="none" stroke="${c}" stroke-width=".7" opacity=".7"/>`
+          + `<ellipse cx="${cx - 4}" cy="${y - 3}" rx="${RX - 6}" ry="${RY - 5}" fill="url(#chH)"/>`;
+      }
+    }
+    return g;
+  }
+  function stack(v, cols = 4, rack) {
+    v = Math.max(0, Math.floor(v || 0)); const out = rack ? DEN.map((d, i) => [7 + (i % 3), d]) : [];
+    if (!rack) for (const d of DEN) { const n = Math.floor(v / d[0]); if (n) { v -= n * d[0]; out.push([Math.min(n, 12), d]); } if (out.length >= cols) break; }
+    if (!out.length) return '';
+    const maxN = Math.max(...out.map(o => o[0])), H = maxN * T + 2 * RY + 6, W = (out.length - 1) * GAP + 2 * RX + 4;
+    const base = H - RY - T - 3;
+    const body = out.map(([n, d], j) => chipCol(2 + j * GAP, base, n, d)).join('');
+    return `<svg class="stk" viewBox="0 0 ${W} ${H}" style="width:calc(var(--cu) * ${W})" aria-hidden="true"><defs>`
+      + `<linearGradient id="chS" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".35" stop-color="#fff" stop-opacity=".12"/><stop offset=".55" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>`
+      + `<radialGradient id="chH"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>${body}</svg>`;
   }
   const hue = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -125,7 +153,7 @@ window.PokerTable = (() => {
       const rel = (i - meI + n) % n, j = (rel + Math.floor(n / 2)) % n, a = angs[j];
       const cos = Math.cos(a), sin = Math.sin(a);
       const P = k => [G.cx + G.rx * k * cos, G.cy + G.ry * k * sin];
-      const isSelf = p.id === myId, seat = P(1.13), hole = isSelf ? P(.6) : P(.8), bet = isSelf ? [G.cx - G.rx * .3, P(.72)[1]] : P(.6), stk = [G.cx + G.rx * .9 * Math.cos(a + .2), G.cy + G.ry * .9 * Math.sin(a + .2)];
+      const isSelf = p.id === myId, seat = P(1.13), hole = isSelf ? P(.6) : P(.8), bet = isSelf ? [G.cx - G.rx * .3, P(.72)[1]] : P(.6), stk = [G.cx + G.rx * .9 * Math.cos(a + .34), G.cy + G.ry * .86 * Math.sin(a + .34)];
       pos[p.id] = { seat, hole, bet };
       const isMe = p.id === myId, out = (!p.inHand && st.phase !== 'lobby') || p.folded;
       const turn = live && i === st.turn, win = done && p.won > 0;
@@ -146,7 +174,7 @@ window.PokerTable = (() => {
     document.getElementById('board').style.top = G.board + '%';
     const potEl = document.getElementById('potBox'); potEl.style.top = G.pot + '%';
     potEl.innerHTML = st.phase === 'lobby' ? `<span class="potv">${n} von 8 am Tisch</span>` : (st.pot ? stack(st.pot, 5) : '') + `<span class="potv">Pot ${fmt(st.pot || 0)}</span>`;
-    document.getElementById('tray').style.top = (G.top + 1.5) + '%';
+    const tray = document.getElementById('tray'); tray.style.top = (G.top + 1.5) + '%'; if (!tray.firstChild) tray.innerHTML = stack(0, 6, true);
 
     /* Ereignisse seit dem letzten Bild */
     const dealPt = pt(...G.deal), potPt = pt(50, G.pot);
