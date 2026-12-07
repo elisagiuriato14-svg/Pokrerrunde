@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tierrennen – Pokerrunde</title>
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../ui.css?v=1796700001">
+<style>
+/* Tierrennen im Apple-Stil: Navigation und Karten wie die anderen Spiele, die Rennbahn selbst bunt wie ein Jahrmarkt-Wiesenrennen. */
+body{min-height:100dvh;overflow-x:clip}
+.nav{position:sticky;top:0;z-index:5;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);padding:env(safe-area-inset-top) 0 0}
+.nav .in{max-width:760px;margin:0 auto;height:46px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 8px}
+.nav .back{color:var(--gold);text-decoration:none;font-size:17px;display:flex;align-items:center;gap:2px;padding:6px 8px}
+.nav .back svg{width:12px;height:20px}
+.nav h1{font-size:17px;font-weight:600;margin:0;text-align:center}
+.nav .r{justify-self:end}
+.nav #leaveBtn{background:none;color:var(--red);font-weight:400;padding:0 8px}
+body:has(#codeBox.hide) #leaveBtn{display:none}
+.wrap{max-width:760px;margin:0 auto;padding:12px 16px calc(40px + env(safe-area-inset-bottom))}
+h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.code{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin:6px 0 14px}
+.code b{font:700 20px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.22em;background:var(--bg2);color:var(--label);padding:9px 8px 9px 14px;border-radius:10px}
+button,input{font:inherit;font-size:17px;min-height:44px;border-radius:12px}
+button{padding:0 16px;border:0;background:var(--gold);color:var(--on-gold);font-weight:600;transition:transform .12s,opacity .12s}
+button:active{transform:scale(.97);opacity:.85}
+button.alt{background:var(--fill);color:var(--label)}
+button:disabled{opacity:.35;cursor:not-allowed}
+input{padding:0 14px;border:0;background:var(--bg2);color:var(--label)}
+.panel{background:var(--bg2);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.panel input{background:var(--fill)}
+.muted{color:var(--label2)}.small{font-size:14px}
+.msg{min-height:0;color:var(--label2);font-size:15px;text-align:center;margin:0 0 8px}
+.msg:empty{display:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>input{flex:1 1 150px}
+.hide{display:none!important}
+.start{display:grid;gap:12px}
+.plus{color:var(--green)}.minus{color:var(--red)}
+/* Status über der Bahn */
+.status{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
+.status .t{flex:1;font-weight:600}
+.status .t small{display:block;font-weight:400;color:var(--label2);font-size:14px}
+.status .live{background:var(--red);color:#fff;font:700 12px/1 var(--font);padding:5px 8px;border-radius:6px;letter-spacing:.04em}
+.status button{min-height:36px;border-radius:99px;font-size:15px}
+/* Rennbahn */
+.track{position:relative;border-radius:18px;overflow:hidden;background:#7cc25a;box-shadow:0 14px 34px rgba(0,0,0,.22);margin-bottom:14px;user-select:none;-webkit-user-select:none}
+.sky{height:44px;position:relative;background:linear-gradient(#8fd3ff,#cdeeff);overflow:hidden}
+.sky .flags{position:absolute;left:0;right:0;top:4px;height:22px;background:
+  conic-gradient(from 150deg at 50% 0,transparent 0 60deg,#0000 0) ;}
+.sky svg{position:absolute;inset:0;width:100%;height:100%}
+.sky .crowd{position:absolute;left:0;right:0;bottom:0;height:18px;font-size:15px;line-height:18px;white-space:nowrap;overflow:hidden;letter-spacing:2px;opacity:.9}
+.lanes{position:relative;padding:4px 0}
+.lane{position:relative;height:38px;display:flex;align-items:center}
+.lane:nth-child(odd){background:rgba(255,255,255,.07)}
+.lane+.lane{border-top:1.5px dashed rgba(255,255,255,.55)}
+.lane .no{position:absolute;left:6px;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font:800 13px/1 var(--round);z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.lane .nm{position:absolute;left:66px;font:700 13px/1 var(--round);color:rgba(20,60,10,.55);white-space:nowrap;transition:opacity .4s}
+.track.running .lane .nm{opacity:0}
+.runner{position:absolute;left:30px;top:2px;width:34px;height:34px;display:grid;place-items:center;font-size:28px;line-height:1;z-index:3;will-change:transform}
+.runner .e{display:block;transform:scaleX(-1)}
+.track.running .runner .e{animation:hop .36s ease-in-out infinite alternate}
+.runner.still .e{animation:none!important}
+@keyframes hop{to{transform:scaleX(-1) translateY(-3px) rotate(4deg)}}
+.runner .bub{position:absolute;bottom:22px;left:18px;font-size:16px;background:#fff;border-radius:10px;padding:1px 4px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap}
+.runner .rk{position:absolute;right:-8px;top:-2px;font:800 11px/1 var(--round);background:#ffd24a;color:#3a2600;border-radius:99px;padding:2px 5px}
+.gate{position:absolute;left:30px;top:0;bottom:0;width:3px;background:repeating-linear-gradient(#fff 0 6px,#c33 0 12px);opacity:.8}
+.finish{position:absolute;right:16px;top:0;bottom:0;width:10px;background:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0) 0 0/10px 10px;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+.prog{position:absolute;left:0;bottom:0;height:3px;background:#ffd24a;transition:width .25s linear}
+.order{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:rgba(0,0,0,.18);color:#fff;font:600 14px/1.2 var(--round);white-space:nowrap;scrollbar-width:none}
+.order span{display:inline-flex;align-items:center;gap:3px}
+.order b{opacity:.75;font-size:12px}
+.track.running{position:sticky;top:calc(47px + env(safe-area-inset-top));z-index:4}
+@media (max-width:600px){.lane{height:30px}.runner{top:0;width:30px;height:30px;font-size:24px}.lane .no{width:20px;height:20px;font-size:12px}.sky{height:32px}.sky .crowd{font-size:12px;height:14px;line-height:14px}.order{padding:6px 10px}}
+.comm{min-height:22px;padding:7px 12px;background:#2f6d1e;color:#eaffd9;font-size:14px;font-weight:600}
+/* Wettschein */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--fill);border-radius:9px;padding:2px;margin:10px 0 6px}
+.seg button{min-height:32px;border-radius:7px;background:none;color:var(--label);font-size:14px;font-weight:600;padding:0}
+.seg button.on{background:var(--bg2);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+@media (prefers-color-scheme:dark){.seg button.on{background:#636366}}
+.hint{font-size:14px;color:var(--label2);margin:4px 2px 8px}
+.rlist{display:grid}
+.ru{display:grid;grid-template-columns:24px 34px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 6px;border-top:.5px solid var(--sep);border-radius:10px;cursor:pointer;background:none;color:inherit;text-align:left;min-height:56px;font-weight:400;width:100%}
+.ru:first-child{border-top-color:transparent}
+.ru.sel{background:color-mix(in srgb,var(--gold) 14%,transparent);border-top-color:transparent}
+.ru.sel+.ru{border-top-color:transparent}
+.ru .no{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font:800 13px/1 var(--round)}
+.ru .e{font-size:28px;line-height:1;display:inline-block;transform:scaleX(-1)}
+.ru .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ru .q{grid-column:3;font-size:13px;color:var(--label2);line-height:1.25}
+.ru .od{grid-row:1/3;grid-column:4;min-width:64px;text-align:center;font:700 17px/1 var(--round);font-variant-numeric:tabular-nums;background:var(--fill);border-radius:10px;padding:9px 8px;transition:background .3s}
+.ru .od.up{background:color-mix(in srgb,var(--green) 25%,transparent)}
+.ru .od.down{background:color-mix(in srgb,var(--red) 22%,transparent)}
+.ru .pk{display:inline-block;min-width:22px;margin-left:6px;font:800 12px/1 var(--round);background:var(--gold);color:var(--on-gold);border-radius:99px;padding:3px 6px;vertical-align:2px}
+.ru .fm{font-size:12px;font-weight:700}
+.ru.out{opacity:.45}
+.amts{display:flex;gap:6px;margin:12px 0 10px}
+.amts button{flex:1 1 0;min-height:36px;border-radius:99px;background:var(--fill);color:var(--label);font-size:15px;padding:0}
+.amts button.on{background:var(--gold);color:var(--on-gold)}
+.bal{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bal b{font:700 28px/1 var(--round);color:var(--gold);font-variant-numeric:tabular-nums}
+#betBtn{width:100%;min-height:52px;font-size:17px;border-radius:14px;line-height:1.2}
+#betBtn small{display:block;font-weight:500;font-size:13px;opacity:.85}
+.mybets{display:grid;gap:6px;margin-top:12px}
+.mybets:empty{display:none}
+.mb{display:flex;gap:8px;align-items:center;font-size:15px;background:var(--fill);border-radius:10px;padding:8px 10px}
+.mb .x{flex:1}
+.mb .w{font-weight:700;white-space:nowrap}
+.mb .tag{font-size:11px;font-weight:700;background:var(--red);color:#fff;border-radius:5px;padding:2px 5px;margin-left:4px;vertical-align:1px}
+/* Spieler und Ticker */
+.plist{display:grid}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:11px 0;border-top:.5px solid var(--sep)}
+.pl:first-child{border-top:0}
+.pl .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .c{color:var(--gold);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.pl .s{grid-column:1/-1;font-size:14px;color:var(--label2)}
+.feed{display:grid;gap:6px;max-height:240px;overflow:auto;font-size:15px}
+.feed:empty::before{content:"Noch keine Wetten.";color:var(--label3)}
+.feed .big{font-weight:700}
+.toast{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;background:var(--bg2);color:var(--label);padding:12px 18px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.25);font-weight:700;max-width:calc(100% - 32px);text-align:center}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;padding:10px 0 4px}
+.podium div{display:grid;justify-items:center;gap:4px;font:700 13px/1.1 var(--round);text-align:center;max-width:31%}
+.podium .e{font-size:40px;transform:scaleX(-1)}
+.podium .st{width:74px;border-radius:8px 8px 0 0;display:grid;place-items:center;font:800 22px/1 var(--round);color:#3a2600}
+.podium .p1 .st{height:58px;background:linear-gradient(#ffe27a,#e0a100)}
+.podium .p2 .st{height:42px;background:linear-gradient(#f0f0f0,#b9bec6)}
+.podium .p3 .st{height:30px;background:linear-gradient(#f3c79b,#c07a3c)}
+.rules{font-size:14px;color:var(--label2);margin:0;padding-left:18px}
+.rules li{margin:3px 0}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="in"><a class="back" href="../index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Tierrennen</h1><span class="r"><button id="leaveBtn">Verlassen</button></span></div></nav>
+<div class="wrap">
+  <div class="code hide" id="codeBox"><b id="codeTxt"></b><button id="inviteBtn">Freunde einladen</button></div>
+
+  <section id="startView" class="panel start">
+    <h2>Tierrennen mit Freunden</h2>
+    <p class="muted" style="margin:0">Acht verrückte Tiere rennen um den Sieg: Der Hase schläft gern ein, die Schnecke hat einen Schleim-Turbo, das Lama spuckt. Ihr wettet mit Live-Quoten auf Sieg, Platz oder die Zweierwette. Nur Spielchips, ohne echtes Geld.</p>
+    <label class="small muted" for="nameIn">Dein Name</label>
+    <input id="nameIn" maxlength="16" placeholder="z. B. Carlo" autocomplete="nickname">
+    <div class="row"><input id="codeIn" maxlength="5" placeholder="Code" autocapitalize="characters" style="text-transform:uppercase"><button id="joinBtn">Beitreten</button></div>
+    <div class="row"><button class="alt" id="hostBtn">Neuen Raum eröffnen</button><button class="alt hide" id="resumeBtn"></button></div>
+    <div class="msg" id="startMsg"></div>
+  </section>
+
+  <section id="gameView" class="hide">
+    <div class="msg" id="gameMsg"></div>
+    <div class="status"><div class="t" id="stTxt">–</div><span class="live hide" id="liveTag">LIVE</span><button class="hide" id="goBtn">Startschuss</button></div>
+    <div class="track" id="track">
+      <div class="sky" aria-hidden="true">
+        <svg viewBox="0 0 400 44" preserveAspectRatio="none"><path d="M0 6 Q50 18 100 6 T200 6 T300 6 T400 6" fill="none" stroke="#6b5a3a" stroke-width="1"/>
+          <g id="flags"></g></svg>
+        <div class="crowd" id="crowd"></div>
+      </div>
+      <div class="lanes" id="lanes"><div class="gate"></div><div class="finish"></div></div>
+      <div class="order" id="order" aria-live="off"></div>
+      <div class="comm" id="comm" aria-live="polite"></div>
+      <div class="prog" id="prog" style="width:0"></div>
+    </div>
+    <div id="podium"></div>
+
+    <div class="panel">
+      <div class="bal"><h2 style="font-size:20px">Wettschein</h2><span><span class="muted small">Deine Chips </span><b id="myChips">–</b></span></div>
+      <div class="seg" role="tablist" id="seg"><button data-k="win" class="on">Sieg</button><button data-k="plc">Platz</button><button data-k="pair">Zweierwette</button></div>
+      <div class="hint" id="hint"></div>
+      <div class="rlist" id="rlist"></div>
+      <div class="amts" id="amts"></div>
+      <button id="betBtn" disabled>Tier wählen</button>
+      <button class="alt hide" id="rebuyBtn" style="width:100%;margin-top:10px">Neue Chips holen</button>
+      <div class="mybets" id="mybets"></div>
+    </div>
+    <div class="panel"><h2 style="font-size:20px;margin-bottom:4px">Im Raum</h2><div class="plist" id="plist"></div></div>
+    <div class="panel"><h2 style="font-size:20px;margin-bottom:8px">Wett-Ticker</h2><div class="feed" id="feed" aria-live="polite"></div></div>
+    <div class="panel"><h2 style="font-size:20px;margin-bottom:6px">So geht's</h2>
+      <ul class="rules">
+        <li><b>Sieg:</b> Dein Tier gewinnt. <b>Platz:</b> Dein Tier kommt unter die ersten drei. <b>Zweierwette:</b> Erster und Zweiter in der richtigen Reihenfolge.</li>
+        <li>Die Quote gilt so, wie sie beim Setzen angezeigt wird. Einsatz × Quote wird ausbezahlt.</li>
+        <li>Auch während des Rennens kannst du nachsetzen. Die Quoten ändern sich live, bis das erste Tier 80 % der Strecke geschafft hat.</li>
+        <li>Nach der ersten Wette läuft ein Countdown von 30 Sekunden. Der Gastgeber kann auch früher starten.</li>
+      </ul>
+    </div>
+    <p class="small muted hide" id="hostNote" style="text-align:center">Du bist Gastgeber: Lass diese Seite offen und im Vordergrund, solange ihr spielt.</p>
+  </section>
+</div>
+<script src="../peerjs.min.js"></script>
+<script src="../turn-config.js?v=1796700001"></script>
+<script src="../common.js?v=1796700002"></script>
+<script src="engine.js?v=1796700001"></script>
+<script>
+{
+const R = window.RennEngine;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say = (el, t) => { $(el).textContent = t || ''; };
+const fmt = n => Number(n || 0).toLocaleString('de-CH');
+const fo = o => o ? (o >= 100 ? String(Math.floor(o)) : o.toFixed(1).replace('.', ',')) + '×' : '–';
+const PREFIX = 'pokerrunde-fs-';
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Startnummern-Farben
+const COL = [['#e53935', '#fff'], ['#fafafa', '#111'], ['#1e63d6', '#fff'], ['#fdd835', '#111'], ['#2e9e44', '#fff'], ['#222', '#ffd24a'], ['#fb8c00', '#111'], ['#ec5fa8', '#fff']];
+const KIND = {win: 'Sieg', plc: 'Platz', pair: 'Zweierwette'};
+const SIMS = 800;
+
+let myId = FG.store.get('poker-id');
+if (!myId) { myId = Array.from({length: 16}, () => Math.floor(FG.rand() * 36).toString(36)).join(''); FG.store.set('poker-id', myId); }
+let code = null, isHost = false, st = null, peer = null, conns = new Map(), hostConn = null, connected = false, everConnected = false;
+let retryT = null, openT = null, fails = 0, amt = FG.store.get('rennen-amt') || 25, kind = 'win', pick = [], shownFeed = null, builtRace = 0, lastOdds = {}, seenEv = '', lastLead = -1, lastBc = 0, skew = 0, rowKey = '', closedSaid = 0;
+const present = new Set();
+
+$('nameIn').value = FG.store.get('poker-name') || '';
+const last = FG.store.get('rennen-host');
+if (last && last.code && last.st) { $('resumeBtn').textContent = 'Zurück zu Raum ' + last.code; $('resumeBtn').classList.remove('hide'); }
+const nameVal = () => { const n = $('nameIn').value.trim().slice(0, 16); if (!n) { say('startMsg', 'Bitte zuerst einen Namen eingeben.'); return null; } FG.store.set('poker-name', n); return n; };
+function showGame() {
+  if (!FG.IS_APP) history.replaceState(null, '', location.pathname + location.search + '#' + code);
+  $('startView').classList.add('hide'); $('gameView').classList.remove('hide'); $('codeBox').classList.remove('hide');
+  $('codeTxt').textContent = code; $('hostNote').classList.toggle('hide', !isHost);
+}
+
+/* ---------- Gastgeber ---------- */
+function openHostPeer(tries) {
+  peer = new Peer(PREFIX + code.toLowerCase(), FG.PEER_OPTS);
+  peer.on('open', () => { connected = true; say('gameMsg', ''); render(); });
+  peer.on('connection', c => {
+    c.on('data', d => onHostData(c, d));
+    c.on('close', () => { if (c.pid && conns.get(c.pid) === c) { conns.delete(c.pid); present.delete(c.pid); broadcast(); } });
+  });
+  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000));
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { peer.destroy(); if (tries > 0) setTimeout(() => openHostPeer(tries - 1), 5000); else say('gameMsg', 'Dieser Code ist noch belegt. Eröffne einen neuen Raum.'); }
+    else if (['network', 'server-error', 'socket-error'].includes(e.type)) say('gameMsg', 'Keine Verbindung zum Vermittlungsserver. Internet prüfen.');
+  });
+}
+function hostCreate() {
+  const n = nameVal(); if (!n || !window.Peer) return;
+  code = FG.newCode('T'); isHost = true;
+  st = R.newRoom({start: 1000}); R.addPlayer(st, myId, n, 1000); present.add(myId);
+  R.newRace(st, FG.rand);
+  showGame(); persist(); openHostPeer(0); render();
+}
+function hostResume() {
+  const s = FG.store.get('rennen-host'); if (!s || !window.Peer) return;
+  code = s.code; st = s.st; isHost = true; present.add(myId);
+  // Ein unterbrochenes Rennen läuft einfach weiter; ein fertiges macht Platz für das nächste
+  if (!st.race || st.race.phase === 'done') R.newRace(st, FG.rand);
+  if (st.race.phase === 'race' && st.race.open) st.race.odds = R.estimate(st.race, Math.random, SIMS);
+  showGame(); openHostPeer(8); render();
+}
+let persistT = 0;
+function persist(force) { const now = Date.now(); if (!force && now - persistT < 2000) return; persistT = now; FG.store.set('rennen-host', {code, st}); }
+function broadcast() {
+  st.players.forEach(p => { p.here = p.id === myId || present.has(p.id); });
+  persist();
+  const msg = {t: 'state', st: Object.assign({}, st, {feed: st.feed.slice(-25), hostNow: Date.now()})};
+  for (const c of conns.values()) try { c.send(msg); } catch {}
+  render();
+}
+function onHostData(c, d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'hello') {
+    const id = String(d.id || '').slice(0, 40); if (!id || id === myId) return;
+    const nm = String(d.name || 'Gast').slice(0, 16);
+    const old = conns.get(id); if (old && old !== c) try { old.close(); } catch {}
+    c.pid = id; conns.set(id, c); present.add(id);
+    const p = st.players.find(q => q.id === id);
+    if (!p) { if (!R.addPlayer(st, id, nm, st.cfg.start)) { try { c.send({t: 'err', m: 'Der Raum ist voll.'}); } catch {} return; } }
+    else p.name = nm;
+    broadcast(); return;
+  }
+  if (c.pid) handle(c.pid, d, c);
+}
+function handle(id, d, c) {
+  const err = m => { if (id === myId) say('gameMsg', m); else try { c.send({t: 'err', m}); } catch {} };
+  if (d.t === 'bet') {
+    const r = R.bet(st, id, d.kind, d.a, d.b, d.amt);
+    if (r.error) return err(r.error);
+    if (id === myId) say('gameMsg', ''); else try { c.send({t: 'ok'}); } catch {}
+    persist(true); broadcast();
+  }
+  if (d.t === 'go' && id === myId) { if (R.startRace(st)) broadcast(); }
+  if (d.t === 'rebuy') { if (R.rebuy(st, id)) broadcast(); }
+}
+// Spielleiter-Takt
+setInterval(() => {
+  if (!isHost || !st || !st.race) return;
+  const r = st.race, now = Date.now();
+  if (r.phase === 'bet' && r.deadline && now >= r.deadline) { R.startRace(st); broadcast(); return; }
+  if (r.phase === 'race') { if (R.tick(st, FG.rand, SIMS)) persist(true); broadcast(); return; }
+  if (r.phase === 'done' && now - r.doneAt > R.DONE_SECS * 1000) { R.newRace(st, FG.rand); persist(true); broadcast(); return; }
+  if (now - lastBc > 1000) { lastBc = now; render(); } // Countdown anzeigen
+}, R.TICK);
+
+/* ---------- Mitspieler ---------- */
+function join() {
+  const n = nameVal(); const c = $('codeIn').value.trim().toUpperCase(); if (!n || !window.Peer) return;
+  if (!/^[A-Z0-9]{5}$/.test(c)) { say('startMsg', 'Der Code hat 5 Zeichen.'); return; }
+  if (c[0] !== 'T') { location.href = FG.gameOf(c).page + '#' + c; return; }
+  code = c; isHost = false; showGame(); say('gameMsg', 'Verbinde …');
+  peer = new Peer(FG.PEER_OPTS);
+  peer.on('open', connectHost);
+  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000));
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { connected = false; say('gameMsg', everConnected ? 'Gastgeber gerade nicht erreichbar. Neuer Versuch …' : 'Kein offener Raum mit diesem Code. Neuer Versuch …'); retry(); }
+    else if (['network', 'server-error', 'socket-error'].includes(e.type)) say('gameMsg', 'Keine Verbindung zum Vermittlungsserver. Internet prüfen.');
+  });
+}
+function retry() { clearTimeout(retryT); retryT = setTimeout(connectHost, 4000); }
+function connectHost() {
+  if (hostConn) try { hostConn.close(); } catch {}
+  const c = peer.connect(PREFIX + code.toLowerCase(), {reliable: true}); hostConn = c;
+  clearTimeout(openT);
+  openT = setTimeout(() => { if (hostConn !== c || c.open) return; fails++; say('gameMsg', fails >= 2 ? 'Die Verbindung klappt in diesem Netz nicht. Tipp: WLAN aus- und mobile Daten einschalten (oder umgekehrt).' : 'Die Verbindung dauert lange. Neuer Versuch …'); try { c.close(); } catch {} retry(); }, 15000);
+  c.on('open', () => { clearTimeout(openT); fails = 0; connected = true; everConnected = true; say('gameMsg', ''); c.send({t: 'hello', id: myId, name: $('nameIn').value.trim().slice(0, 16)}); });
+  c.on('data', d => {
+    if (!d) return;
+    if (d.t === 'state') { st = d.st; if (st.hostNow) skew = Date.now() - st.hostNow; render(); }
+    if (d.t === 'err') say('gameMsg', d.m);
+    if (d.t === 'ok') say('gameMsg', '');
+  });
+  c.on('error', () => { if (hostConn === c) { connected = false; retry(); } });
+  c.on('close', () => { if (hostConn !== c) return; connected = false; if (everConnected) say('gameMsg', 'Verbindung unterbrochen. Neuer Versuch …'); render(); retry(); });
+}
+function send(d) {
+  if (isHost) { handle(myId, d); return; }
+  if (hostConn && connected) hostConn.send(d); else say('gameMsg', 'Keine Verbindung zum Gastgeber.');
+}
+
+/* ---------- Rennbahn ---------- */
+const A = k => R.BYK[k];
+const badge = i => `<span class="no" style="background:${COL[i][0]};color:${COL[i][1]}">${i + 1}</span>`;
+(function sky() {
+  const cs = ['#e53935', '#fdd835', '#1e63d6', '#2e9e44', '#fb8c00', '#ec5fa8'];
+  let g = ''; for (let i = 0; i < 20; i++) { const x = i * 20 + 4, y = 6 + 12 * Math.sin(((x + 3) % 100) / 100 * Math.PI) * .5; g += `<path d="M${x} ${y} l6 0 l-3 9z" fill="${cs[i % cs.length]}"/>`; }
+  $('flags').innerHTML = g;
+  const fans = ['🙋', '🙆', '🧑', '👩', '🧔', '👱', '🙌', '👏', '🎩', '🧢'];
+  $('crowd').textContent = Array.from({length: 60}, (_, i) => fans[(i * 7) % fans.length]).join('');
+})();
+function buildTrack(r) {
+  builtRace = r.no;
+  const lanes = r.runners.map((x, i) => `<div class="lane">${badge(i)}<span class="nm">${esc(A(x.k).n)}</span><div class="runner" id="rn${i}"><span class="e">${A(x.k).e}</span></div></div>`).join('');
+  $('lanes').innerHTML = lanes + '<div class="gate"></div><div class="finish"></div>';
+  seenEv = '';
+}
+function placeRunners(r) {
+  const w = $('lanes').clientWidth, span = w - 30 - 34 - 12;
+  r.runners.forEach((x, i) => {
+    const el = $('rn' + i); if (!el) return;
+    const f = Math.min(1, x.pos / R.L);
+    el.style.transition = r.phase === 'race' && !reduce() ? `transform ${R.TICK}ms linear` : 'none';
+    el.style.transform = `translateX(${(f * span).toFixed(1)}px)`;
+    el.classList.toggle('still', x.fin || (x.ev > 0 && x.evm < .5) || r.phase !== 'race');
+    const rank = r.order.indexOf(i);
+    let rk = el.querySelector('.rk');
+    if (rank >= 0 && rank < 3) { if (!rk) { rk = document.createElement('span'); rk.className = 'rk'; el.appendChild(rk); } rk.textContent = rank + 1; }
+    else if (rk) rk.remove();
+    let bub = el.querySelector('.bub');
+    let ic = '';
+    if (r.phase === 'race') {
+      const ev = (r.lastEv || []).find(e => (e.i === i || e.tgt === i) && r.ticks - e.t < 10);
+      if (ev) ic = ev.tgt === i ? '😖' : ev.ic;
+      else if (x.ev > 0 && !x.fin) ic = x.evm === 0 ? ({hase: '💤', kuh: '🌱'}[x.k] || '😖') : (A(x.k).ev ? A(x.k).ev.ic : '');
+    }
+    if (ic) { if (!bub) { bub = document.createElement('span'); bub.className = 'bub'; el.appendChild(bub); } bub.textContent = ic; }
+    else if (bub) bub.remove();
+  });
+  $('prog').style.width = (Math.min(1, Math.max(...r.runners.map(x => x.pos)) / R.L) * 100) + '%';
+}
+function liveOrder(r) {
+  const idx = r.runners.map((x, i) => i);
+  idx.sort((a, b) => { const ra = r.order.indexOf(a), rb = r.order.indexOf(b); if (ra >= 0 || rb >= 0) return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb); return r.runners[b].pos - r.runners[a].pos; });
+  return idx;
+}
+function evText(r, e) {
+  const who = A(r.runners[e.i].k).n;
+  if (e.tgt != null) return `💦 ${who} spuckt ${A(r.runners[e.tgt].k).n} an, igitt! 😖`;
+  return `${who} ${e.txt}`;
+}
+
+/* ---------- Wettschein ---------- */
+$('amts').innerHTML = R.AMOUNTS.map(a => `<button data-a="${a}">${a}</button>`).join('');
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { amt = +b.dataset.a; FG.store.set('rennen-amt', amt); render(); });
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => { kind = b.dataset.k; pick = []; render(); });
+function curOdds(r, i) {
+  if (!r.odds) return 0;
+  if (kind === 'win') return r.odds.win[i];
+  if (kind === 'plc') return r.odds.plc[i];
+  // Zweierwette: Quote als Erster (wenn noch nichts gewählt) bzw. für das gewählte Paar
+  if (pick.length === 1 && pick[0] !== i) return r.odds.pair[pick[0] + '-' + i] || 0;
+  return r.odds.win[i];
+}
+function selOdds(r) {
+  if (!r.odds) return 0;
+  if (kind === 'pair') return pick.length === 2 ? (r.odds.pair[pick[0] + '-' + pick[1]] || 0) : 0;
+  return pick.length ? curOdds(r, pick[0]) : 0;
+}
+function onPick(i) {
+  if (kind === 'pair') {
+    if (pick.includes(i)) pick = pick.filter(x => x !== i);
+    else if (pick.length < 2) pick.push(i); else pick = [pick[0], i];
+  } else pick = pick[0] === i ? [] : [i];
+  render();
+}
+function formTag(f) { return f >= 1.03 ? '<span class="fm plus">▲ topfit</span>' : f <= 0.97 ? '<span class="fm minus">▼ müde</span>' : '<span class="fm muted">● normal</span>'; }
+
+/* ---------- Darstellung ---------- */
+function render() {
+  if (!st || !st.race) return;
+  const r = st.race, me = st.players.find(p => p.id === myId);
+  if (builtRace !== r.no) { buildTrack(r); pick = []; lastOdds = {}; $('podium').innerHTML = ''; }
+  $('track').classList.toggle('running', r.phase === 'race');
+  placeRunners(r);
+  // Status
+  const now = Date.now() - skew, secs = r.deadline ? Math.max(0, Math.ceil((r.deadline - now) / 1000)) : null;
+  let s = '', sub = '';
+  if (r.phase === 'bet') { s = `Rennen ${r.no} · Wetten offen`; sub = secs != null ? `Start in ${secs} s` : (isHost ? 'Countdown startet mit der ersten Wette, oder du gibst den Startschuss.' : 'Countdown startet mit der ersten Wette.'); }
+  else if (r.phase === 'race') { s = `Rennen ${r.no} läuft`; sub = r.open ? 'Nachsetzen möglich, die Quoten ändern sich live.' : 'Wetten geschlossen, Zieleinlauf!'; }
+  else { const w = r.runners[r.order[0]]; s = `Sieger: ${A(w.k).e} ${A(w.k).n}`; sub = `Nächstes Rennen in ${Math.max(0, Math.ceil((r.doneAt + R.DONE_SECS * 1000 - now) / 1000))} s`; }
+  $('stTxt').innerHTML = `${esc(s)}<small>${esc(sub)}</small>`;
+  $('liveTag').classList.toggle('hide', r.phase !== 'race');
+  $('goBtn').classList.toggle('hide', !(isHost && r.phase === 'bet'));
+  // Reihenfolge und Kommentar
+  $('order').innerHTML = liveOrder(r).map((i, n) => `<span><b>${n + 1}.</b>${A(r.runners[i].k).e}</span>`).join('');
+  const evs = r.lastEv || [];
+  const evKey = evs.map(e => e.t + ':' + e.i).join(',');
+  if (r.phase === 'bet') $('comm').textContent = '🎙️ Die Tiere stehen am Start. Setzt eure Chips!';
+  else if (r.phase === 'done') $('comm').textContent = `🏁 Zieleinlauf: ${r.order.slice(0, 3).map((i, n) => (n + 1) + '. ' + A(r.runners[i].k).n).join(', ')}`;
+  else if (evs.length && evKey !== seenEv) { seenEv = evKey; $('comm').textContent = '🎙️ ' + evs.map(e => evText(r, e)).join(' '); }
+  else if (r.ticks < 3) { $('comm').textContent = '🎙️ Und sie sind gestartet!'; lastLead = -1; }
+  else if (r.open && liveOrder(r)[0] !== lastLead) { const ld = liveOrder(r)[0]; if (lastLead >= 0 && r.ticks > 8) $('comm').textContent = `🎙️ ${A(r.runners[ld].k).n} übernimmt die Führung!`; lastLead = ld; }
+  else if (!r.open && closedSaid !== r.no) { closedSaid = r.no; $('comm').textContent = '🎙️ Die Wetten sind geschlossen, gleich ist Zielgerade!'; }
+  // Podest
+  if (r.phase === 'done' && !$('podium').innerHTML) {
+    const pos = [1, 0, 2].map(n => r.order[n]);
+    $('podium').innerHTML = `<div class="panel"><div class="podium">${pos.map((i, j) => { const n = [2, 1, 3][j]; return `<div class="p${n}"><span class="e">${A(r.runners[i].k).e}</span>${esc(A(r.runners[i].k).n)}<div class="st">${n}</div></div>`; }).join('')}</div>
+      <p style="text-align:center;margin:8px 0 0;font-weight:700" id="myRes"></p></div>`;
+    const d = r.result && r.result[myId];
+    const mr = $('myRes');
+    if (d == null) { mr.textContent = 'Du hast in diesem Rennen nicht gewettet.'; mr.className = 'muted'; }
+    else { mr.textContent = d >= 0 ? `Du gewinnst ${fmt(d)} Chips!` : `Leider ${fmt(-d)} Chips verloren.`; mr.className = d >= 0 ? 'plus' : 'minus'; if (d > 0) toast(`🎉 +${fmt(d)} Chips!`); }
+  }
+  // Wettschein
+  $('myChips').textContent = me ? fmt(me.chips) : '–';
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
+  const canBet = r.phase !== 'done' && r.open && !!r.odds;
+  $('hint').textContent = !canBet ? (r.phase === 'done' ? 'Gleich öffnet das nächste Rennen.' : 'Die Wetten für dieses Rennen sind geschlossen.')
+    : kind === 'win' ? 'Tippe auf das Tier, das gewinnt.' : kind === 'plc' ? 'Tippe auf ein Tier, das unter die ersten drei kommt.'
+    : pick.length === 0 ? 'Tippe zuerst auf den Ersten, dann auf den Zweiten.' : pick.length === 1 ? 'Jetzt den Zweiten wählen. Die Quoten zeigen das Paar.' : 'Paar gewählt. Tippe erneut, um zu ändern.';
+  const rk = r.no + kind + canBet;
+  if (rk !== rowKey) {
+    rowKey = rk; lastOdds = {};
+    $('rlist').innerHTML = r.runners.map((x, i) => { const a = A(x.k); return `<button class="ru" data-i="${i}"${canBet ? '' : ' disabled'}>${badge(i)}<span class="e">${a.e}</span><span class="n">${esc(a.n)}<span class="pk hide"></span></span><span class="od">–</span><span class="q">${esc(a.q)} · ${formTag(x.form)}</span></button>`; }).join('');
+    document.querySelectorAll('.ru').forEach(b => b.onclick = () => onPick(+b.dataset.i));
+  }
+  document.querySelectorAll('.ru').forEach(b => {
+    const i = +b.dataset.i, o = canBet ? curOdds(r, i) : 0, key = kind + (kind === 'pair' && pick.length === 1 ? pick[0] : '') + ':' + i;
+    const pk = pick.indexOf(i), od = b.querySelector('.od'), pkEl = b.querySelector('.pk');
+    const L0 = lastOdds[key];
+    if (L0 && o && o !== L0.o) L0.cls = o > L0.o ? 'up' : 'down';
+    const cls = !o ? '' : L0 && L0.o === o ? L0.cls : (L0 && o !== L0.o ? (o > L0.o ? 'up' : 'down') : '');
+    lastOdds[key] = {o, cls};
+    od.className = 'od ' + (cls || '');
+    od.textContent = kind === 'pair' && pk === 0 && pick.length === 1 ? '1.' : fo(o);
+    b.classList.toggle('sel', pk >= 0);
+    pkEl.classList.toggle('hide', !(kind === 'pair' && pk >= 0)); pkEl.textContent = (pk + 1) + '.';
+    const nd = kind === 'plc' ? 3 : 1; b.classList.toggle('out', r.phase !== 'bet' && r.order.length >= nd && !r.order.slice(0, nd).includes(i));
+  });
+  document.querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', +b.dataset.a === amt));
+  const so = canBet ? selOdds(r) : 0, need = kind === 'pair' ? 2 : 1;
+  const bb = $('betBtn');
+  if (!canBet) { bb.disabled = true; bb.textContent = 'Wetten geschlossen'; }
+  else if (pick.length < need) { bb.disabled = true; bb.textContent = kind === 'pair' ? (pick.length ? 'Zweiten wählen' : 'Ersten und Zweiten wählen') : 'Tier wählen'; }
+  else if (!so) { bb.disabled = true; bb.textContent = 'Für diese Auswahl gibt es keine Quote'; }
+  else {
+    const what = kind === 'pair' ? `${A(r.runners[pick[0]].k).n} vor ${A(r.runners[pick[1]].k).n}` : A(r.runners[pick[0]].k).n;
+    bb.disabled = !me || me.chips < amt;
+    bb.innerHTML = `${fmt(amt)} auf ${esc(what)} · ${fo(so)}<small>${KIND[kind]} · möglicher Gewinn ${fmt(Math.floor(amt * so))} Chips</small>`;
+  }
+  const mine = r.bets.filter(b => b.id === myId);
+  const openBets = r.phase !== 'done' && mine.length;
+  $('rebuyBtn').classList.toggle('hide', !(me && me.chips < 10 && !openBets));
+  $('mybets').innerHTML = mine.map(b => {
+    const what = b.kind === 'pair' ? `${A(r.runners[b.a].k).e} vor ${A(r.runners[b.b].k).e}` : `${A(r.runners[b.a].k).e} ${esc(A(r.runners[b.a].k).n)}`;
+    const res = r.phase === 'done' ? (b.win ? `<span class="w plus">+${fmt(b.win)}</span>` : `<span class="w minus">−${fmt(b.amt)}</span>`) : `<span class="w muted">${fmt(Math.floor(b.amt * b.o))}</span>`;
+    return `<div class="mb"><span class="x">${KIND[b.kind]}: ${what} · ${fmt(b.amt)} zu ${fo(b.o)}${b.live ? '<span class="tag">LIVE</span>' : ''}</span>${res}</div>`;
+  }).join('');
+  // Spieler
+  $('plist').innerHTML = st.players.map(p => {
+    const pb = r.bets.filter(b => b.id === p.id), inr = pb.reduce((s, b) => s + b.amt, 0);
+    const s = p.here === false ? 'nicht verbunden' : pb.length ? `${pb.length} Wette${pb.length > 1 ? 'n' : ''} · ${fmt(inr)} im Rennen` : 'noch keine Wette in diesem Rennen';
+    return `<div class="pl"><span class="n">${esc(p.name)}${p.id === myId ? ' (du)' : ''}</span><span class="c">${fmt(p.chips)}</span>
+      <span class="s">${s} · Bilanz <span class="${p.net >= 0 ? 'plus' : 'minus'}">${p.net >= 0 ? '+' : ''}${fmt(p.net)}</span></span></div>`;
+  }).join('');
+  // Ticker
+  $('feed').innerHTML = st.feed.slice().reverse().map(e => {
+    if (e.rebuy) return `<div class="muted">${esc(e.name)} holt neue Chips</div>`;
+    if (e.result) return `<div class="big">🏁 Rennen ${e.no}: ${e.top.map(k => A(k).e).join(' ')}</div>`;
+    if (e.pay) return `<div>${esc(e.name)}: <span class="${e.d >= 0 ? 'plus' : 'minus'}">${e.d >= 0 ? '+' : '−'}${fmt(Math.abs(e.d))}</span></div>`;
+    if (e.bet) { const w = e.kind === 'pair' ? `${A(e.ks[e.a]).e} vor ${A(e.ks[e.b]).e}` : A(e.ks[e.a]).e + ' ' + esc(A(e.ks[e.a]).n); return `<div class="muted">${esc(e.name)} setzt ${fmt(e.amt)} auf ${KIND[e.kind]} ${w} (${fo(e.o)})${e.live ? ' live' : ''}</div>`; }
+    return '';
+  }).join('');
+  if (shownFeed === null) shownFeed = st.feedN;
+  if (st.feedN > shownFeed) { st.feed.slice(-(st.feedN - shownFeed)).forEach(e => { if (e.pay && e.d >= 500 && e.id !== myId) toast(`🎉 ${e.name} räumt ab: +${fmt(e.d)} Chips!`); }); shownFeed = st.feedN; }
+}
+function toast(t) {
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
+  d.animate([{opacity: 0, transform: 'translate(-50%,-12px)'}, {opacity: 1, transform: 'translate(-50%,0)', offset: .1}, {opacity: 1, offset: .85}, {opacity: 0}], {duration: reduce() ? 2500 : 3500}).onfinish = () => d.remove();
+}
+addEventListener('resize', () => { if (st && st.race) placeRunners(st.race); });
+
+/* ---------- Knöpfe ---------- */
+$('betBtn').onclick = () => {
+  if (!st || !st.race) return;
+  send({t: 'bet', kind, a: pick[0], b: kind === 'pair' ? pick[1] : null, amt});
+  pick = []; render();
+};
+$('goBtn').onclick = () => send({t: 'go'});
+$('rebuyBtn').onclick = () => send({t: 'rebuy'});
+$('joinBtn').onclick = join;
+$('codeIn').onkeydown = e => { if (e.key === 'Enter') join(); };
+$('hostBtn').onclick = hostCreate;
+$('resumeBtn').onclick = hostResume;
+$('inviteBtn').onclick = () => FG.invite(code, $('inviteBtn'));
+$('leaveBtn').onclick = () => { try { peer && peer.destroy(); } catch {} location.href = FG.ROOT + 'index.html'; };
+addEventListener('beforeunload', e => { if (isHost && st) persist(true); if (isHost && st && st.players.length > 1) { e.preventDefault(); e.returnValue = ''; } });
+// Clients: Countdown sekündlich nachführen
+setInterval(() => { if (!isHost && st && st.race && st.race.phase !== 'race') render(); }, 1000);
+
+const c0 = FG.codeFrom(location.hash) || FG.codeFrom(location.pathname);
+if (location.hash === '#host' && $('nameIn').value.trim() && window.Peer) { history.replaceState(null, '', location.pathname + location.search); hostCreate(); }
+else if (c0) { $('codeIn').value = c0; if ($('nameIn').value.trim()) join(); else say('startMsg', 'Gib deinen Namen ein und tippe auf Beitreten.'); }
+}
+</script>
+</body>
+</html>
