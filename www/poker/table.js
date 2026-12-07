@@ -81,17 +81,34 @@ window.PokerTable = (() => {
   function pt(xp, yp) { const s = stage.getBoundingClientRect(); return [s.width * xp / 100, s.height * yp / 100]; }
   function flyIn(el, from, opt = {}) {
     if (!el || reduce()) return; const [x, y] = center(el);
-    el.animate([{ transform: `translate(${from[0] - x}px,${from[1] - y}px) rotate(${opt.rot || -35}deg) scale(.55)`, opacity: .2 }, { transform: opt.end || 'none', opacity: 1 }],
+    const base = getComputedStyle(el).transform; const b = base && base !== 'none' ? base : '';
+    el.animate([{ transform: `translate(${from[0] - x}px,${from[1] - y}px) ${b} rotate(${opt.rot ?? -35}deg) scale(${opt.scale ?? .55})`, opacity: opt.op ?? .2 },
+                { transform: b || 'none', opacity: 1 }],
       { duration: opt.dur || 420, delay: opt.delay || 0, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
   }
+  // fliegende Kopie (Chips/Karten) von A nach B, mit kleinem Bogen
   function ghost(html, from, to, opt = {}) {
     if (reduce()) return; const fx = document.getElementById('fx'); if (!fx) return;
     const g = document.createElement('div'); g.className = 'flyer ' + (opt.cls || ''); g.innerHTML = html;
     g.style.left = from[0] + 'px'; g.style.top = from[1] + 'px'; fx.appendChild(g);
-    const a = g.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: `translate(calc(-50% + ${to[0] - from[0]}px),calc(-50% + ${to[1] - from[1]}px)) ${opt.endT || ''}`, opacity: opt.fade ? 0 : 1 }],
-      { duration: opt.dur || 520, delay: opt.delay || 0, easing: 'cubic-bezier(.35,.1,.2,1)', fill: 'both' });
+    const dx = to[0] - from[0], dy = to[1] - from[1], lift = opt.lift ?? Math.min(40, Math.hypot(dx, dy) * .18);
+    const a = g.animate([
+      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0 },
+      { transform: `translate(calc(-50% + ${dx / 2}px),calc(-50% + ${dy / 2 - lift}px)) scale(1.12)`, opacity: 1, offset: .5 },
+      { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) ${opt.endT || 'scale(1)'}`, opacity: opt.fade ? 0 : 1, offset: 1 }],
+      { duration: opt.dur || 520, delay: opt.delay || 0, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' });
     a.onfinish = () => g.remove();
+    return (opt.delay || 0) + (opt.dur || 520);
   }
+  // Zahl hochzählen (Gewinn auf dem Namensschild)
+  function countUp(el, from, to, delay) {
+    if (!el || reduce() || from === to) return; const t0 = performance.now() + delay;
+    el.textContent = fmt(from);
+    const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / 900)); el.textContent = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  // Element erst nach einer Weile einblenden (z. B. Pot-Stapel, wenn die Chips angekommen sind)
+  function appear(el, delay) { if (!el || reduce()) return; el.animate([{ opacity: 0, transform: getComputedStyle(el).transform === 'none' ? 'scale(.8)' : getComputedStyle(el).transform }, { opacity: 1 }], { duration: 220, delay, fill: 'backwards' }); }
 
   /* ---------- Darstellung ---------- */
   function render(st, ctx) {
@@ -146,6 +163,7 @@ window.PokerTable = (() => {
         const order = []; for (let k = 1; k <= n; k++) { const q = st.seats[(st.dealer + k) % n]; if (q && q.inHand) order.push(q.id); }
         order.forEach((id, k) => { const h = stage.querySelector(`[data-hole="${CSS.escape(id)}"]`); if (!h) return; const cs = h.querySelectorAll('.c');
           flyIn(cs[0], dealPt, { delay: k * 110, rot: -60 }); flyIn(cs[1], dealPt, { delay: (order.length + k) * 110, rot: 60 }); });
+        st.seats.forEach(p => { if (p.bet > 0 && pos[p.id]) { const el = stage.querySelector(`[data-bet="${CSS.escape(p.id)}"]`); if (el) flyIn(el, pt(...pos[p.id].seat), { rot: 0, scale: .9, op: 1, dur: 480 }); } });
         const mine = document.getElementById('myCards'); if (mine) mine.querySelectorAll('.c').forEach((c, k) => flyIn(c, dealPt, { delay: 250 + k * order.length * 110, dur: 520 }));
       } else {
         if (board.length > P.board) {
@@ -156,16 +174,35 @@ window.PokerTable = (() => {
           for (let k = Math.max(4, P.board + 1); k <= board.length; k++) ks.push([k, [board[k - 1]]]);
           ks.forEach(([k, cs]) => say(`${nm[k]}: ${cs.map(cardTxt).join(' ')}`));
         }
-        // Einsätze wandern in den Pot, wenn eine Setzrunde endet
+        // Wie viele Chips hat jeder seit dem letzten Bild in die Mitte geschoben?
         const ended = board.length > P.board || (done && P.phase !== 'done');
-        if (ended) Object.entries(P.bets).forEach(([id, b]) => { if (b > 0 && P.pos[id]) ghost(stack(b, 3), pt(...P.pos[id].bet), potPt, { dur: 480 }); });
-        // neue Einsätze kommen vom Platz
-        st.seats.forEach(p => { if (p.bet > (P.bets[p.id] || 0) && !ended) { const el = stage.querySelector(`[data-bet="${CSS.escape(p.id)}"]`); if (el && pos[p.id]) flyIn(el, pt(...pos[p.id].seat), { rot: 0, dur: 380 }); } });
+        const put = p => Math.max(0, ((P.chips[p.id] ?? p.chips) - (P.won[p.id] || 0)) - (p.chips - (p.won || 0)));
+        let arrive = 0;
+        st.seats.forEach(p => {
+          const add = put(p); if (!add || !pos[p.id] || !P.pos[p.id]) return;
+          const from = pt(...pos[p.id].seat);
+          if (!ended) { const el = stage.querySelector(`[data-bet="${CSS.escape(p.id)}"]`); if (el) flyIn(el, from, { rot: 0, scale: .9, op: 1, dur: 480 }); }
+          else arrive = Math.max(arrive, ghost(stack(add, 3), from, pt(...P.pos[p.id].bet), { dur: 420 }));
+        });
+        // Ende der Setzrunde: Dealerin schiebt alle Einsätze in den Pot
+        if (ended) {
+          const startAt = arrive ? arrive + 120 : 0; let last = 0;
+          st.seats.forEach(p => { const b = (P.bets[p.id] || 0) + (P.pos[p.id] ? put(p) : 0); if (b > 0 && P.pos[p.id]) last = Math.max(last, ghost(stack(b, 3), pt(...P.pos[p.id].bet), potPt, { delay: startAt, dur: 560, lift: 10 })); });
+          const ps = document.querySelector('#potBox .stk'); if (ps && last) appear(ps, last - 60);
+        }
         // Fold: Karten zurück zur Dealerin
-        st.seats.forEach(p => { if (p.folded && !P.folded[p.id] && P.pos[p.id]) ghost(card() + card(), pt(...P.pos[p.id].hole), dealPt, { cls: 'hole', fade: true, dur: 520, endT: 'rotate(25deg) scale(.6)' }); });
-        // Gewinner bekommt den Pot
+        st.seats.forEach(p => { if (p.folded && !P.folded[p.id] && P.pos[p.id]) ghost(card() + card(), pt(...P.pos[p.id].hole), dealPt, { cls: 'hole', fade: true, dur: 560, endT: 'rotate(25deg) scale(.6)' }); });
+        // Gewinner: Lina schiebt den Pot hinüber, Zähler läuft hoch
         fresh.filter(l => / gewinnt /.test(l)).forEach(l => say(commentLog(l, st, myId), true));
-        if (done && P.phase !== 'done') st.seats.forEach(p => { if (p.won > 0 && pos[p.id]) ghost(stack(p.won, 5), potPt, pt(...pos[p.id].seat), { delay: 700, dur: 700, fade: true }); });
+        if (done && P.phase !== 'done') {
+          const potBefore = Object.values(P.tot).reduce((x, y) => x + y, 0) + st.seats.reduce((x, p) => x + (P.pos[p.id] ? put(p) : 0), 0);
+          const delay = (arrive ? arrive + 120 : 0) + 900;
+          const ps = document.querySelector('#potBox .stk'); if (ps) ps.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay, fill: 'forwards' });
+          st.seats.forEach(p => { if (p.won > 0 && pos[p.id]) {
+            ghost(stack(p.won || potBefore, 5), potPt, pt(...pos[p.id].seat), { delay, dur: 900, lift: 30, endT: 'scale(.8)', fade: true });
+            const ch = stage.querySelector(`[data-seat="${CSS.escape(p.id)}"] .ch`); countUp(ch, p.chips - p.won, p.chips, delay + 500);
+          } });
+        }
       }
     } else {
       lastCommentN = st.logN || 0;
@@ -175,7 +212,8 @@ window.PokerTable = (() => {
     const status = document.getElementById('dealerHint');
     if (status) status.textContent = st.phase === 'lobby' ? (ctx.isHost ? 'Wenn alle da sind: Spiel starten.' : 'Der Gastgeber startet, sobald alle da sind.') : done ? (st.paused ? 'Pause' : 'Nächste Hand gleich …') : turnP ? (turnP.id === myId ? 'Du bist am Zug' : turnP.name + ' ist am Zug') : '';
     prev = { code: ctx.code, hand: st.handNo, board: board.length, phase: st.phase, pos,
-      bets: Object.fromEntries(st.seats.map(p => [p.id, p.bet || 0])), folded: Object.fromEntries(st.seats.map(p => [p.id, !!p.folded])) };
+      bets: Object.fromEntries(st.seats.map(p => [p.id, p.bet || 0])), tot: Object.fromEntries(st.seats.map(p => [p.id, p.total || 0])),
+      chips: Object.fromEntries(st.seats.map(p => [p.id, p.chips])), won: Object.fromEntries(st.seats.map(p => [p.id, p.won || 0])), folded: Object.fromEntries(st.seats.map(p => [p.id, !!p.folded])) };
   }
   return { init, render, say, card };
 })();
