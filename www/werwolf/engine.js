@@ -6,19 +6,20 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const ROLES = {
     wolf:   { name: 'Werwolf',     team: 'wolves', ic: '🐺', tip: 'Wählt nachts mit dem Rudel ein Opfer. Tagsüber tut ihr harmlos.' },
-    villager:{ name: 'Dorfbewohner', team: 'village', ic: '🧑‍🌾', tip: 'Keine Spezialkraft. Finde die Werwölfe und stimme sie raus.' },
+    villager:{ name: 'Standart Goy', team: 'village', ic: '🧑‍🌾', tip: 'Keine Spezialkraft. Finde die Werwölfe und stimme sie raus.' },
     seer:   { name: 'Seherin',     team: 'village', ic: '🔮', tip: 'Schaut jede Nacht in die Seele eines Spielers und erfährt seine Rolle.' },
-    witch:  { name: 'Hexe',        team: 'village', ic: '🧪', tip: 'Ein Heiltrank und ein Gifttrank, jeder einmal pro Spiel.' },
+    witch:  { name: 'Vodookach',   team: 'village', ic: '🧪', tip: 'Ein Heiltrank und ein Gifttrank, jeder einmal pro Spiel.' },
     hunter: { name: 'Jäger',       team: 'village', ic: '🏹', tip: 'Stirbt er, reisst er mit einem letzten Schuss jemanden mit.' },
-    cupid:  { name: 'Amor',        team: 'village', ic: '💘', tip: 'Verliebt in der ersten Nacht zwei Spieler. Stirbt einer, stirbt der andere vor Kummer.' },
+    cupid:  { name: 'Der Coach',   team: 'village', ic: '💘', tip: 'Verliebt in der ersten Nacht zwei Spieler. Stirbt einer, stirbt der andere vor Kummer.' },
     guard:  { name: 'Leibwächter', team: 'village', ic: '🛡️', tip: 'Beschützt jede Nacht einen Spieler vor den Wölfen, nie zweimal hintereinander denselben.' },
-    girl:   { name: 'Blinzelmädchen', team: 'village', ic: '👀', tip: 'Darf nachts blinzeln und sieht dann vielleicht einen Werwolf. Wird sie erwischt (1 zu 4), stirbt sie. Die Wölfe wetten darauf, wer sie ist.' },
+    girl:   { name: 'Blinzelchaya', team: 'village', ic: '👀', tip: 'Darf nachts blinzeln und sieht dann vielleicht einen Werwolf. Wird sie erwischt (1 zu 4), stirbt sie. Die Wölfe wetten darauf, wer sie ist.' },
     sleeper:{ name: 'Sharaflose Binit', team: 'village', ic: '🛏️', tip: 'Schläft jede Nacht bei jemand anderem. Greifen die Wölfe ihr eigenes Haus an, ist sie nicht da. Schläft sie beim Opfer oder bei einem Werwolf, stirbt sie.' },
     idiot:  { name: 'Dorftrottel', team: 'village', ic: '🤪', tip: 'Wird er rausgewählt, lacht das Dorf nur. Er überlebt, darf aber nicht mehr abstimmen.' }
   };
+  const WOLF_NAMES = ['Zirrto', 'Gundi', 'Terrech']; // jeder Werwolf bekommt einen dieser Namen
   const SPECIALS = ['seer', 'witch', 'hunter', 'girl', 'cupid', 'guard', 'idiot', 'sleeper'];
   const PTS = { win: 3, lose: -1, alive: 1 }; // Punkte pro Runde: Sieg, Niederlage, Bonus fürs Überleben
-  const CATCH = 0.25; // Wahrscheinlichkeit, dass das Blinzelmädchen erwischt wird
+  const CATCH = 0.25; // Wahrscheinlichkeit, dass die Blinzelchaya erwischt wird
   const MIN = 4, MAX = 16, STAKES = [10, 25, 50, 100];
   const T = { night: 60000, night1: 75000, witch: 35000, news: 9000, hunter: 30000, vote: 60000 };
 
@@ -66,7 +67,9 @@
     const roles = roleList(st.cfg, ps.length);
     for (let i = roles.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [roles[i], roles[j]] = [roles[j], roles[i]]; }
     st.players.forEach(p => { p.role = null; p.alive = false; p.lover = null; p.mute = false; p.seen = []; });
-    ps.forEach((p, i) => { p.role = roles[i]; p.alive = true; });
+    ps.forEach((p, i) => { p.role = roles[i]; p.alive = true; p.wname = null; });
+    const wn = WOLF_NAMES.slice(); for (let i = wn.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [wn[i], wn[j]] = [wn[j], wn[i]]; }
+    ps.filter(p => p.role === 'wolf').forEach((p, i) => { p.wname = wn[i % wn.length]; });
     Object.assign(st, { round: st.round + 1, night: 0, potions: { heal: true, poison: true }, lastGuard: null, hunterQ: [], after: null, news: [], winner: null, log: [], chat: [], votes: {} });
     st.bets = [];
     say(st, `Runde ${st.round}: ${ps.length} Spieler, ${roles.filter(r => r === 'wolf').length} Werwölfe.`, 'sys');
@@ -116,7 +119,7 @@
   }
   function nightDone(st) { return alive(st).every(p => st.acts[p.id]); }
   function endNight(st, rand, now) {
-    // Amor
+    // Der Coach (Amor)
     for (const p of alive(st)) if (p.role === 'cupid' && st.acts[p.id] && st.acts[p.id].targets) {
       const [a, b] = st.acts[p.id].targets.map(x => P(st, x)); a.lover = b.id; b.lover = a.id;
     }
@@ -125,7 +128,7 @@
     for (const w of alive(st).filter(p => p.role === 'wolf')) { const a = st.acts[w.id]; if (a && a.target) cnt[a.target] = (cnt[a.target] || 0) + 1; }
     const top = Math.max(0, ...Object.values(cnt)), best = Object.keys(cnt).filter(k => cnt[k] === top);
     st.wolfVictim = best.length ? best[Math.floor(rand() * best.length)] : null;
-    // Blinzelmädchen: sieht einen zufälligen Wolf oder wird erwischt
+    // Blinzelchaya: sieht einen zufälligen Wolf oder wird erwischt
     const girl = alive(st).find(p => p.role === 'girl');
     if (girl && st.acts[girl.id] && st.acts[girl.id].peek) {
       if (rand() < CATCH) st.caught = girl.id;
@@ -169,12 +172,13 @@
     st.news = dead.length ? dead.map(d => newsLine(st, d)) : ['Wunder! Heute Nacht ist niemand gestorben.'];
     st.news.forEach(n => say(st, n, 'death'));
     const lovers = st.players.filter(p => p.lover);
-    if (st.night === 1 && lovers.length) st.news.push('Amor hat zwei Herzen verbunden. Die beiden wissen es.');
+    if (st.night === 1 && lovers.length) st.news.push('Der Coach hat zwei Herzen verbunden. Die beiden wissen es.');
     st.phase = 'dawn'; st.until = now + T.news; st.after = 'day';
   }
   const DEATH = { wolf: 'wurde von den Werwölfen gerissen', poison: 'wurde vergiftet', vote: 'wurde vom Dorf hingerichtet', grief: 'stirbt vor Kummer um die grosse Liebe', shot: 'wurde vom Jäger erschossen', caught: 'wurde beim Blinzeln von den Werwölfen erwischt', wolfhouse: 'hat ausgerechnet bei einem Werwolf übernachtet und wurde gefressen', guest: 'war beim Opfer zu Gast und wurde gleich mitgerissen' };
-  function newsLine(st, d) { const p = P(st, d.id); return `${p.name} ${DEATH[d.cause]}. ${p.name} war ${art(p.role)} ${ROLES[p.role].name}.`; }
-  const art = r => ['seer', 'witch', 'sleeper'].includes(r) ? 'die' : r === 'girl' ? 'das' : 'der';
+  function newsLine(st, d) { const p = P(st, d.id); return `${p.name} ${DEATH[d.cause]}. ${p.name} war ${label(p)}.`; }
+  const label = p => p.role === 'wolf' ? `${p.wname || 'ein Werwolf'}, ein Werwolf` : p.role === 'cupid' ? 'Der Coach' : `${art(p.role)} ${ROLES[p.role].name}`;
+  const art = r => ['seer', 'witch', 'sleeper', 'girl'].includes(r) ? 'die' : 'der';
   function kill(st, id, cause, out) {
     const p = P(st, id); if (!p || !p.alive) return;
     p.alive = false; out.push({ id, cause });
@@ -249,11 +253,11 @@
   }
 
   /* ---------- Wetten ----------
-     Dorf: „X ist ein Werwolf“. Wölfe: „X ist das Blinzelmädchen“.
+     Dorf: „X ist ein Werwolf“. Wölfe: „X ist die Blinzelchaya“.
      Beide Quoten sind fair gerechnet (Kandidaten / Treffer) mit demselben Hausanteil von 10 %,
      also für alle gleich gut. Nur aus öffentlichem Wissen, damit die Quote niemanden verrät.
      Ausbezahlt wird erst am Spielende, und bis dahin sieht jeder nur seine eigenen Wetten:
-     sonst würde eine Wette aufs Blinzelmädchen den Wolf verraten. */
+     sonst würde eine Wette auf die Blinzelchaya den Wolf verraten. */
   const fair = (cands, hits) => hits ? Math.max(1.1, Math.round(cands / hits * 0.9 * 10) / 10) : 0;
   const unknown = st => alive(st).filter(p => !(p.role === 'idiot' && p.mute));
   function odds(st, id) {
@@ -274,7 +278,7 @@
     const kind = p.role === 'wolf' ? 'girl' : 'wolf';
     if (kind === 'girl' && t.role === 'wolf') return { error: 'Das ist ein Rudelmitglied.' };
     const o = odds(st, id);
-    if (!o) return { error: kind === 'girl' ? 'Es gibt kein Blinzelmädchen mehr im Dorf.' : 'Keine Werwölfe mehr.' };
+    if (!o) return { error: kind === 'girl' ? 'Es gibt keine Blinzelchaya mehr im Dorf.' : 'Keine Werwölfe mehr.' };
     if (st.bets.some(b => b.by === id && b.target === target)) return { error: 'Auf diesen Spieler hast du schon gesetzt.' };
     if (p.chips < stake) return { error: 'Nicht genug Chips.' };
     p.chips -= stake; p.net -= stake;
@@ -355,7 +359,7 @@
       return {
         id: p.id, name: p.name, here: p.here !== false, chips: p.chips, net: p.net, wins: p.wins, pts: p.pts || 0, ptsLast: end ? p.ptsLast || 0 : 0,
         playing: !!p.role, alive: p.alive, mute: p.mute,
-        role: known ? p.role : null,
+        role: known ? p.role : null, wname: known && p.role === 'wolf' ? p.wname : null,
         lover: (end || p.id === id || (me && me.lover === p.id)) ? !!p.lover : false,
         win: end ? isWinner(st, p) : false
       };
@@ -387,5 +391,5 @@
   }
   function countRoles(list) { const c = {}; list.forEach(r => c[r] = (c[r] || 0) + 1); return c; }
 
-  return { ROLES, SPECIALS, PTS, CATCH, MIN, MAX, STAKES, T, newRoom, addPlayer, removePlayer, roleList, act, hostAct, tick, view, odds, wolvesFor, nightTask };
+  return { ROLES, WOLF_NAMES, SPECIALS, PTS, CATCH, MIN, MAX, STAKES, T, newRoom, addPlayer, removePlayer, roleList, act, hostAct, tick, view, odds, wolvesFor, nightTask };
 });

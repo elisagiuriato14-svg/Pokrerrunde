@@ -8,7 +8,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
-<link rel="stylesheet" href="../ui.css?v=1796700003">
+<link rel="stylesheet" href="../ui.css?v=1796700004">
 <style>
 /* Werwolf: düsteres Dorf bei Nacht, heller Tag. Knöpfe und Listen im App-Stil, Farben je nach Tageszeit. */
 body{min-height:100dvh;overflow-x:clip;transition:background-color .8s,color .8s}
@@ -24,6 +24,8 @@ body.day{color-scheme:light;
 .nav .back svg{width:12px;height:20px}
 .nav h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 .nav .r{justify-self:end;display:flex;gap:2px}
+.nav .l{display:flex;align-items:center}
+.nav .l button,.nav .r #voiceBtn{background:none;padding:0 6px;min-height:40px;font-size:18px}
 .nav .r button{background:none;color:var(--gold);font-weight:400;padding:0 8px;min-height:40px}
 .nav #leaveBtn{color:var(--red)}
 body:has(#codeBox.hide) #leaveBtn{display:none}
@@ -121,6 +123,18 @@ body.day .sky .far{fill:#9fb98a}body.day .sky .near{fill:#5f7d4d}body.day .sky .
 .chatbox .m b{font-weight:600}
 .chatbox .m.wolf{color:#ff8b7f}.chatbox .m.dead{color:var(--label2);font-style:italic}
 .wintitle{font:800 26px/1.2 var(--round);text-align:center;margin:4px 0 12px}
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:grid;place-items:end center}
+.scrim.hide{display:none}
+.guide{width:min(560px,100%);max-height:88dvh;overflow:auto;background:var(--bg3);color:var(--label);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.guide h2{font-size:24px;margin-bottom:4px}
+.guide h3{margin:16px 0 6px;font-size:17px}
+.guide ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.guide .gr{display:grid;grid-template-columns:34px 1fr;gap:2px 10px;align-items:start;padding:8px 0;border-top:.5px solid var(--sep);font-size:15px}
+.guide .gr i{font-style:normal;font-size:24px;line-height:1.2}
+.guide .gr b{display:block}
+.guide .gr span{color:var(--label2)}
+.guide .go{width:100%;margin-top:16px}
+@media(min-width:620px){.scrim{place-items:center}.guide{border-radius:20px}}
 .toast{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;background:var(--bg3);color:var(--label);padding:12px 18px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.35);font-weight:700;max-width:calc(100% - 32px);text-align:center}
 @media (prefers-reduced-motion:no-preference){.panel{animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
 </style>
@@ -133,7 +147,7 @@ body.day .sky .far{fill:#9fb98a}body.day .sky .near{fill:#5f7d4d}body.day .sky .
     <rect class="win" x="40" y="99" width="6" height="7" rx="1"/><rect class="win" x="164" y="96" width="7" height="8" rx="1"/><rect class="win" x="278" y="104" width="6" height="7" rx="1"/><rect class="win" x="381" y="98" width="5" height="6" rx="1"/>
   </svg>
 </div>
-<nav class="nav"><div class="in"><a class="back" href="../index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Werwolf</h1><span class="r"><button id="voiceBtn" aria-label="Erzählerstimme">🔇</button><button id="leaveBtn">Verlassen</button></span></div></nav>
+<nav class="nav"><div class="in"><span class="l"><a class="back" href="../index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><button id="guideBtn" aria-label="Anleitung">📖</button></span><h1>Werwolf</h1><span class="r"><button id="voiceBtn" aria-label="Erzählerstimme">🔇</button><button id="leaveBtn">Verlassen</button></span></div></nav>
 <div class="wrap">
   <div class="code hide" id="codeBox"><b id="codeTxt"></b><button id="inviteBtn">Freunde einladen</button></div>
 
@@ -157,14 +171,15 @@ body.day .sky .far{fill:#9fb98a}body.day .sky .near{fill:#5f7d4d}body.day .sky .
     <div class="panel hide" id="lobbyBox"></div>
     <div class="panel hide" id="betBox"></div>
     <div class="panel hide" id="chatPanel"><h3 id="chatH">Chat</h3><div class="chatbox" id="chatBox" aria-live="polite"></div><div class="row" id="chatRow"><input id="chatIn" maxlength="200" placeholder="Nachricht" autocomplete="off"><button id="chatBtn">Senden</button></div></div>
-    <div class="panel"><h3>Dorfbewohner</h3><div class="plist" id="plist"></div></div>
+    <div class="panel"><h3>Im Dorf</h3><div class="plist" id="plist"></div></div>
     <p class="small muted hide" id="hostNote" style="text-align:center">Du bist Gastgeber: Lass diese Seite offen, solange ihr spielt.</p>
   </section>
 </div>
+<div class="scrim hide" id="guideScrim"><div class="guide" role="dialog" aria-modal="true" aria-labelledby="guideH" id="guideBox"></div></div>
 <script src="../peerjs.min.js"></script>
-<script src="../turn-config.js?v=1796700003"></script>
-<script src="../common.js?v=1796700003"></script>
-<script src="engine.js?v=1796700003"></script>
+<script src="../turn-config.js?v=1796700004"></script>
+<script src="../common.js?v=1796700004"></script>
+<script src="engine.js?v=1796700004"></script>
 <script>
 {
 const E = window.WerwolfEngine, R = E.ROLES;
@@ -294,7 +309,7 @@ $('voiceBtn').textContent = voice ? '🔊' : '🔇';
 /* ---------- Darstellung ---------- */
 const P = id => v.players.find(p => p.id === id);
 const nm = id => { const p = P(id); return p ? p.name : '?'; };
-const roleTxt = r => r ? `${R[r].ic} ${R[r].name}` : '';
+const roleTxt = (r, wn) => r ? (r === 'wolf' && wn ? `${R.wolf.ic} ${wn} (Werwolf)` : `${R[r].ic} ${R[r].name}`) : '';
 function gotView(nv) {
   v = nv; deadline = Date.now() + (v.left || 0);
   const key = v.round + ':' + v.phase + ':' + v.night;
@@ -305,7 +320,7 @@ function onPhase() {
   const me = v.me || {};
   const lines = {
     night: v.night === 1 ? 'Die erste Nacht bricht herein. Alle schliessen die Augen. Wer eine Aufgabe hat, erledigt sie jetzt still am Handy.' : 'Es wird wieder Nacht. Das Dorf schläft, die Werwölfe erwachen.',
-    witch: 'Die Hexe erwacht und betrachtet das Opfer dieser Nacht.',
+    witch: 'Die Vodookach erwacht und betrachtet das Opfer dieser Nacht.',
     dawn: 'Der Morgen graut. ' + (v.news || []).join(' '),
     day: 'Das Dorf versammelt sich. Diskutiert, wer ein Werwolf sein könnte.',
     vote: 'Die Zeit der Abstimmung ist gekommen.',
@@ -379,7 +394,7 @@ function renderAct() {
     if (done && !['seer', 'cupid', 'girl'].includes(me.task)) h += `<p class="muted small" style="margin:10px 0 0">Gewählt. Du kannst bis zum Morgen umentscheiden.</p>`;
   } else if (ph === 'witch' && me.task === 'witch') {
     const pt = me.potions || {};
-    h = `<h3>🧪 Die Hexe erwacht</h3><p>${me.victim ? `Die Werwölfe haben <b>${esc(nm(me.victim))}</b> angegriffen.` : 'Die Werwölfe haben heute niemanden angegriffen.'}</p>
+    h = `<h3>🧪 Die Vodookach erwacht</h3><p>${me.victim ? `Die Werwölfe haben <b>${esc(nm(me.victim))}</b> angegriffen.` : 'Die Werwölfe haben heute niemanden angegriffen.'}</p>
       <div class="chipsline"><span class="tag">Heiltrank: ${pt.heal ? 'voll' : 'leer'}</span><span class="tag">Gifttrank: ${pt.poison ? 'voll' : 'leer'}</span></div>` +
       (pt.poison ? `<p class="muted small" style="margin:12px 0 0">Gift auf jemanden? (nochmals tippen zum Abwählen)</p>` + pickGrid({ids: living(), chosen: witchPoison ? [witchPoison] : [], disabled: id => id === me.id}) : '') +
       `<div class="row" style="margin-top:12px">${pt.heal && me.victim ? `<button id="wHeal">Heilen${witchPoison ? ' + Gift' : ''}</button>` : ''}<button class="${witchPoison ? 'red' : 'alt'}" id="wDone">${witchPoison ? 'Nur Gift geben' : 'Nichts tun'}</button></div>`;
@@ -421,10 +436,10 @@ function onPick(id) {
 function renderRole() {
   const me = v.me || {}, box = $('roleBox');
   if (!me.role) { box.classList.add('hide'); return; }
-  const r = R[me.role], extra = [];
+  const meP = P(me.id) || {}, r = me.role === 'wolf' && meP.wname ? Object.assign({}, R.wolf, {name: meP.wname, tip: `Du bist ${meP.wname}, ein Werwolf. ` + R.wolf.tip}) : R[me.role], extra = [];
   if (!me.alive) extra.push('<span class="tag">💀 Du bist tot und darfst nur noch wetten</span>');
   if (me.lover) extra.push(`<span class="tag">💘 Verliebt in ${esc(nm(me.lover))}</span>`);
-  if (me.role === 'wolf') { const pack = v.players.filter(p => p.role === 'wolf' && p.id !== me.id).map(p => p.name); extra.push(`<span class="tag">🐺 Rudel: ${pack.length ? esc(pack.join(', ')) : 'nur du'}</span>`); }
+  if (me.role === 'wolf') { const pack = v.players.filter(p => p.role === 'wolf' && p.id !== me.id).map(p => p.name + (p.wname ? ' (' + p.wname + ')' : '')); extra.push(`<span class="tag">🐺 Rudel: ${pack.length ? esc(pack.join(', ')) : 'nur du'}</span>`); }
   if (me.role === 'witch' && me.potions) extra.push(`<span class="tag">Heiltrank ${me.potions.heal ? '✓' : '✗'} · Gift ${me.potions.poison ? '✓' : '✗'}</span>`);
   if (me.role === 'seer' && me.seen && me.seen.length) extra.push(...me.seen.map(s => `<span class="tag">${esc(nm(s.id))}: ${roleTxt(s.role)}</span>`));
   if (me.role === 'girl') extra.push(...(me.seen || []).map(s => `<span class="tag">👀 Nacht ${s.night}: ${esc(nm(s.id))} ist ein Werwolf</span>`), me.seen && me.seen.length ? '' : '<span class="tag">👀 Noch keinen Wolf gesehen</span>');
@@ -439,8 +454,47 @@ function renderRole() {
   c.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') show(!c.classList.contains('show')); };
   c.tabIndex = 0;
 }
+/* ---------- Anleitung ---------- */
+function showGuide() {
+  const ro = (v && v.cfg.roles) || {};
+  const on = ['villager', 'wolf', ...E.SPECIALS.filter(r => ro[r] !== false)];
+  $('guideBox').innerHTML = `<h2 id="guideH">So geht Werwolf</h2>
+    <p class="muted small" style="margin:0">Die App ist der Spielleiter. Jeder spielt am eigenen Handy.</p>
+    <h3>Ablauf</h3>
+    <ol>
+      <li><b>Rolle ansehen:</b> Jeder bekommt geheim eine Rolle. Halte deine Karte gedrückt, damit niemand mitliest.</li>
+      <li><b>Nacht:</b> Alle tippen etwas an, auch wer keine Aufgabe hat. So merkt niemand, wer nachts aktiv ist. Die Werwölfe wählen ein Opfer, die Spezialrollen setzen ihre Kräfte ein.</li>
+      <li><b>Morgen:</b> Die App verkündet, wer gestorben ist, und deckt dessen Rolle auf.</li>
+      <li><b>Tag:</b> Ihr diskutiert, wer verdächtig ist, und könnt Chips wetten. Danach stimmt das Dorf ab, wer rausfliegt.</li>
+      <li><b>Wiederholen</b> bis eine Seite gewinnt.</li>
+    </ol>
+    <h3>Wer gewinnt?</h3>
+    <ol>
+      <li><b>Das Dorf</b>, wenn alle Werwölfe tot sind.</li>
+      <li><b>Die Werwölfe</b>, sobald sie mindestens so viele sind wie alle anderen zusammen.</li>
+      <li><b>Das Liebespaar</b> vom Coach, wenn nur noch die beiden leben und sie aus verschiedenen Lagern kommen.</li>
+    </ol>
+    <h3>Die Rollen</h3>
+    ${on.map(r => `<div class="gr"><i>${R[r].ic}</i><div><b>${r === 'wolf' ? 'Werwölfe: ' + E.WOLF_NAMES.join(', ') : esc(R[r].name)}${r === 'wolf' ? '' : R[r].team === 'wolves' ? '' : ' <span>· Dorf</span>'}</b><span>${r === 'wolf' ? 'Jeder Werwolf heisst Zirrto, Gundi oder Terrech, die App verteilt die Namen. ' : ''}${esc(R[r].tip)}</span></div></div>`).join('')}
+    <h3>Wetten und Punkte</h3>
+    <ol>
+      <li>Tagsüber wettet das Dorf darauf, wer ein Werwolf ist. Die Werwölfe wetten darauf, wer die Blinzelchaya ist. Die Quoten sind für alle gleich fair.</li>
+      <li>Wetten bleiben bis Spielende geheim und werden dann ausbezahlt. Auch Tote dürfen wetten.</li>
+      <li>Punkte pro Runde: Sieg +${E.PTS.win}, Niederlage ${E.PTS.lose}, überlebt +${E.PTS.alive}.</li>
+    </ol>
+    <button class="go" id="guideGo">Verstanden</button>`;
+  $('guideScrim').classList.remove('hide');
+  $('guideGo').onclick = hideGuide; $('guideGo').focus();
+}
+function hideGuide() { $('guideScrim').classList.add('hide'); }
+$('guideBtn').onclick = showGuide;
+$('guideScrim').onclick = e => { if (e.target === $('guideScrim')) hideGuide(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') hideGuide(); });
+let guideShown = false;
+
 function renderLobby() {
   const box = $('lobbyBox'), ph = v.phase;
+  if (ph === 'lobby' && !guideShown && !(window.FG_SEAT && window.FG_SEAT.bot)) { guideShown = true; setTimeout(showGuide, 300); }
   if (ph !== 'lobby' && !(ph === 'end' && isHost)) { box.classList.add('hide'); return; }
   const here = v.players.filter(p => p.here).length;
   const rc = Object.entries(v.roleCount).map(([r, n]) => `<span class="tag">${R[r].ic} ${n > 1 ? n + '× ' : ''}${esc(R[r].name)}</span>`).join('');
@@ -463,13 +517,13 @@ function renderBets() {
   const open = (ph === 'day' || ph === 'vote') && me.role;
   if (!open && !(v.bets.length && v.round && ph !== 'lobby') && !(v.betCount && v.round)) { box.classList.add('hide'); return; }
   const girl = me.betKind === 'girl';
-  const what = b => b.kind === 'girl' ? 'Blinzelmädchen' : 'Werwolf';
+  const what = b => b.kind === 'girl' ? 'die Blinzelchaya' : 'ein Werwolf';
   const res = b => b.res === undefined ? '<span class="muted">offen</span>' : b.res ? `<span class="plus">+${fmt(b.res)}</span>` : '<span class="minus">verloren</span>';
-  let h = `<h3>🎲 ${end ? 'Abrechnung der Wetten' : girl ? 'Wolfswette: Wer ist das Blinzelmädchen?' : 'Wetten: Wer ist ein Werwolf?'}</h3><div class="row" style="justify-content:space-between"><span class="muted">Deine Chips</span><b style="color:var(--gold);font:700 22px/1 var(--round)">${fmt(me.chips)}</b></div>`;
+  let h = `<h3>🎲 ${end ? 'Abrechnung der Wetten' : girl ? 'Wolfswette: Wer ist die Blinzelchaya?' : 'Wetten: Wer ist ein Werwolf?'}</h3><div class="row" style="justify-content:space-between"><span class="muted">Deine Chips</span><b style="color:var(--gold);font:700 22px/1 var(--round)">${fmt(me.chips)}</b></div>`;
   if (open) {
     const mine = new Set(v.bets.filter(b => b.by === me.id).map(b => b.target));
     const ids = living().filter(id => id !== me.id && !(P(id).role === 'idiot' && P(id).mute) && !(girl && P(id).role === 'wolf'));
-    if (!me.odds) h += `<p class="muted small" style="margin:6px 0 0">${girl ? 'Das Blinzelmädchen ist nicht (mehr) im Dorf. Keine Wette möglich.' : 'Keine Wette möglich.'}</p>`;
+    if (!me.odds) h += `<p class="muted small" style="margin:6px 0 0">${girl ? 'Die Blinzelchaya ist nicht (mehr) im Dorf. Keine Wette möglich.' : 'Keine Wette möglich.'}</p>`;
     else h += `<p class="muted small" style="margin:6px 0 0">Quote jetzt <b>${fx(me.odds)}×</b>. Ausbezahlt wird am Spielende. Deine Wetten sieht bis dahin niemand.</p>
       <div class="stakes">${E.STAKES.map(s => `<button data-stake="${s}" class="${s === stake ? 'on' : ''}">${s}</button>`).join('')}</div>` +
       pickGrid({ids, chosen: [], disabled: id => mine.has(id) || me.chips < stake, label: id => mine.has(id) ? 'gesetzt' : ''}).replace(/data-pk=/g, 'data-bet=');
@@ -515,7 +569,7 @@ function renderEnd() {
 function renderPlayers() {
   const me = v.me || {}, ph = v.phase;
   $('plist').innerHTML = v.players.map(p => {
-    const role = p.role ? roleTxt(p.role) : '';
+    const role = p.role ? roleTxt(p.role, p.wname) : '';
     const s = [];
     if (ph !== 'lobby') { if (!p.playing) s.push('schaut zu'); else if (!p.alive) s.push('💀 tot'); }
     // Eigene Rolle, Rudel und Liebespaar nur auf der Rollenkarte (Nachbarn schauen mit)
