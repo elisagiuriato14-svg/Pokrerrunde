@@ -1,0 +1,8 @@
+{
+  "appId": "app.pokerrunde.game",
+  "appName": "Pokerrunde",
+  "webDir": "www",
+  "backgroundColor": "#14100c",
+  "ios": { "contentInset": "never" },
+  "android": { "backgroundColor": "#14100c" }
+}

@@ -2,8 +2,12 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pokerrunde unter Freunden</title>
+<meta name="theme-color" content="#14100c">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -23,7 +27,7 @@ button.red{background:linear-gradient(#d84a4f,#9c1f27);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #6b5537;background:#1d160f;color:var(--ink)}
-.wrap{max-width:1180px;margin:0 auto;padding:14px max(3vw,12px) 40px}
+.wrap{max-width:1180px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(3vw,12px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(3vw,12px,env(safe-area-inset-left))}
 header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
 header h1{font-size:clamp(26px,4vw,38px);color:var(--gold)}
 .code{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -79,7 +83,7 @@ header h1{font-size:clamp(26px,4vw,38px);color:var(--gold)}
 <div class="wrap">
   <header>
     <h1>Pokerrunde</h1>
-    <div class="code hide" id="codeBox"><span class="muted small">Tischcode</span><b id="codeTxt"></b><button class="alt" id="copyBtn">Einladungslink kopieren</button><button class="alt" id="leaveBtn">Tisch verlassen</button></div>
+    <div class="code hide" id="codeBox"><span class="muted small">Tischcode</span><b id="codeTxt"></b><button class="alt" id="copyBtn">Freunde einladen</button><button class="alt" id="leaveBtn">Tisch verlassen</button></div>
   </header>
 
   <section id="startView" class="start">
@@ -122,9 +126,9 @@ header h1{font-size:clamp(26px,4vw,38px);color:var(--gold)}
     <div class="log" id="log" aria-live="polite"></div>
   </section>
 </div>
-<script src="peerjs.min.js"></script>
-<script src="turn-config.js"></script>
-<script src="engine.js"></script>
+<script src="/peerjs.min.js"></script>
+<script src="/turn-config.js"></script>
+<script src="/engine.js"></script>
 <script>
 {
 const E = window.PokerEngine;
@@ -151,8 +155,20 @@ let peer = null, conns = new Map(), present = new Map(), hostConn = null, connec
 
 $('fan').innerHTML = ['As','Kh','Qd','Jc','Ts'].map(c => card(c)).join('');
 $('nameIn').value = store.get('poker-name') || '';
-const fromHash = () => { const h = location.hash.slice(1).toUpperCase(); if (!code && /^[A-Z0-9]{5}$/.test(h)) $('codeIn').value = h; };
+const SITE = 'https://pokrerrunde.netlify.app';
+const IS_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const codeFrom = u => { const m = String(u || '').match(/(?:join\/|#)([A-Za-z0-9]{5})(?![A-Za-z0-9])/); return m ? m[1].toUpperCase() : null; };
+function openInvite(c) {
+  if (!c || code) return;
+  $('codeIn').value = c;
+  if ($('nameIn').value.trim()) join(); else { say('startMsg', 'Gib deinen Namen ein und tippe auf Beitreten.'); $('nameIn').focus(); }
+}
+const fromHash = () => { const c = codeFrom(location.pathname) || codeFrom(location.hash); if (c && !code) $('codeIn').value = c; };
 fromHash(); addEventListener('hashchange', fromHash);
+if (IS_APP && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+  window.Capacitor.Plugins.App.addListener('appUrlOpen', e => openInvite(codeFrom(e && e.url)));
+  window.Capacitor.Plugins.App.getLaunchUrl().then(r => r && r.url && setTimeout(() => openInvite(codeFrom(r.url)), 300)).catch(() => {});
+}
 if (!window.Peer) say('startMsg', 'Die Verbindungsbibliothek fehlt. Liegt peerjs.min.js neben index.html?');
 else say('startMsg', 'Bereit. Eröffne einen Tisch oder tritt mit einem Code bei.');
 const last = store.get('poker-host');
@@ -160,11 +176,11 @@ if (last && last.code && last.st) { $('resumeBtn').textContent = 'Zurück an Tis
 
 function nameVal() { const n = $('nameIn').value.trim().slice(0, 16); if (!n) { say('startMsg', 'Bitte zuerst einen Namen eingeben.'); return null; } store.set('poker-name', n); return n; }
 function showTable() {
-  location.hash = code;
+  if (!IS_APP) history.replaceState(null, '', '/join/' + code);
   $('startView').classList.add('hide'); $('gameView').classList.remove('hide'); $('codeBox').classList.remove('hide');
   $('codeTxt').textContent = code; $('hostBox').classList.toggle('hide', !isHost);
 }
-const shareLink = () => location.origin + location.pathname + '#' + code;
+const shareLink = () => (IS_APP || !/^https?:$/.test(location.protocol) ? SITE : location.origin) + '/join/' + code;
 
 /* ---------- Geber (Host) ---------- */
 function openHostPeer(tries) {
@@ -309,8 +325,16 @@ $('joinBtn').onclick = join;
 $('codeIn').onkeydown = e => { if (e.key === 'Enter') join(); };
 $('hostBtn').onclick = hostCreate;
 $('resumeBtn').onclick = hostResume;
-$('copyBtn').onclick = () => navigator.clipboard.writeText(shareLink()).then(() => { $('copyBtn').textContent = 'Link kopiert'; setTimeout(() => $('copyBtn').textContent = 'Einladungslink kopieren', 1800); }).catch(() => { $('copyBtn').textContent = shareLink(); });
-$('leaveBtn').onclick = () => { try { peer && peer.destroy(); } catch {} location.hash = ''; location.reload(); };
+$('copyBtn').onclick = async () => {
+  const url = shareLink(), text = 'Komm an meinen Pokertisch! Code ' + code + ' oder Link: ' + url;
+  const Share = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+  try {
+    if (IS_APP && Share) { await Share.share({title: 'Pokerrunde', text, url}); return; }
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({title: 'Pokerrunde', text, url}); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  navigator.clipboard.writeText(url).then(() => { $('copyBtn').textContent = 'Link kopiert'; setTimeout(() => $('copyBtn').textContent = 'Freunde einladen', 1800); }).catch(() => { $('copyBtn').textContent = url; });
+};
+$('leaveBtn').onclick = () => { try { peer && peer.destroy(); } catch {} if (IS_APP) location.reload(); else location.href = '/'; };
 $('startGameBtn').onclick = () => {
   const [sb, bb] = $('cfBlinds').value.split('/').map(Number);
   st.cfg.sb = sb; st.cfg.bb = bb;

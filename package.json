@@ -1,0 +1,23 @@
+{
+  "name": "pokerrunde",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Texas Hold'em mit Freunden, nur Spielchips",
+  "scripts": {
+    "sync": "cap sync",
+    "ios": "cap open ios",
+    "android": "cap open android",
+    "icons": "capacitor-assets generate --iconBackgroundColor '#14100c' --splashBackgroundColor '#14100c'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^9.1.0"
+  }
+}
