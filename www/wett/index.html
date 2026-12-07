@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wettbüro – Pokerrunde</title>
+<meta name="theme-color" content="#0e1a33">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Wettschalter am Rennabend – laut, schnell, mit Augenzwinkern.
+   IDEA: eine Anzeigetafel im Wettbüro: zwei Kontrahenten, Quoten, Countdown.
+   PICTURE: die Duell-Tafel mit beiden Namen und grossen Quoten füllt den Bildschirm.
+   COLOUR and TYPE: Nachtblau als Grund, Messinggold für Quoten, Signalrot/-grün im Duell; Playfair für Titel, Barlow für Zahlen.
+   LAYOUT: Kopf mit Code, Tafel, Wett-Eingabe, Spielerliste, Protokoll. */
+:root{color-scheme:dark;--bg:#0b1428;--panel:#13213f;--line:#2b4373;--gold:#e2b85a;--ink:#f1ecdf;--mut:#a9b3c8;--red:#d4343f;--green:#24b35a;--a:#e2b85a;--b:#6fb6ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(circle at 50% 0,#1b2f5a,var(--bg) 70%);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(4vw,12px) calc(40px + env(safe-area-inset-bottom))}
+h1,h2{font-family:"Playfair Display",Georgia,serif;margin:0;line-height:1.05}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
+header h1{font-size:clamp(28px,5vw,40px);color:var(--gold)}
+.back{color:var(--mut);font-size:14px;text-decoration:none}
+.code{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.code b{font:800 24px/1 Barlow;letter-spacing:.18em;background:#0008;border:1px solid var(--gold);color:var(--gold);padding:8px 12px;border-radius:10px}
+button,input{font:inherit;font-size:16px;min-height:46px;border-radius:12px}
+button{padding:0 16px;border:1px solid #0006;background:linear-gradient(#f0cf7c,#b98f36);color:#24170a;font-weight:800;cursor:pointer}
+button.alt{background:#1a2a4d;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{padding:0 12px;border:1px solid var(--line);background:#0d1830;color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.muted{color:var(--mut)}.small{font-size:14px}
+.msg{min-height:22px;color:#ffd98a;font-weight:600;margin-bottom:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>input{flex:1 1 150px}
+.hide{display:none!important}
+/* Tafel */
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch}
+.side{border-radius:16px;padding:14px 10px;text-align:center;background:#0d1830;border:2px solid var(--line);display:grid;gap:4px;cursor:pointer;color:var(--ink);font-weight:400}
+.side.a{border-color:#e2b85a66}.side.b{border-color:#6fb6ff66}
+.side.sel.a{border-color:var(--a);box-shadow:0 0 0 3px #e2b85a44}.side.sel.b{border-color:var(--b);box-shadow:0 0 0 3px #6fb6ff44}
+.side.win{border-color:var(--green)!important;box-shadow:0 0 22px #24b35a88}
+.side .nm{font:800 clamp(18px,4vw,24px)/1.1 Barlow;overflow-wrap:anywhere}
+.side .q{font:900 clamp(34px,8vw,52px)/1 "Playfair Display",serif}
+.side.a .q{color:var(--a)}.side.b .q{color:var(--b)}
+.side .st{font-size:14px;color:var(--mut)}
+.vs{align-self:center;font:900 22px/1 "Playfair Display",serif;color:var(--mut)}
+.dtype{text-align:center;margin:12px 0 4px;font-weight:800;font-size:18px}
+.timer{height:8px;border-radius:9px;background:#0d1830;overflow:hidden;margin-top:10px}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#f6dd98);width:100%}
+.amts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.amts button{flex:1 1 70px}
+/* Duell-Fläche */
+.arena{border-radius:18px;min-height:300px;display:grid;place-items:center;text-align:center;padding:20px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.arena.red{background:var(--red)}.arena.green{background:var(--green)}.arena.dark{background:#0d1830;border:1px solid var(--line)}
+.arena .big{font:900 clamp(40px,10vw,72px)/1 Barlow}
+.tapbtn{width:min(78vw,300px);height:min(78vw,300px);border-radius:50%;font:900 40px/1 Barlow}
+.plist{display:grid;gap:6px}
+.pl{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#0d1830}
+.pl .c{color:var(--gold);font-weight:800;white-space:nowrap}
+.plus{color:#7ee08f}.minus{color:#ff8a8a}
+.log{font-size:14px;color:var(--mut);max-height:160px;overflow:auto}
+.start{display:grid;gap:12px}
+@media(prefers-reduced-motion:no-preference){.side.win{animation:pop .5s ease}@keyframes pop{50%{transform:scale(1.04)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><a class="back" href="/index.html">← Alle Spiele</a><h1>Wettbüro</h1></div>
+    <div class="code hide" id="codeBox"><b id="codeTxt"></b><button class="alt" id="inviteBtn">Freunde einladen</button><button class="alt" id="leaveBtn">Verlassen</button></div>
+  </header>
+
+  <section id="startView" class="panel start">
+    <h2>Wer gewinnt das Duell?</h2>
+    <p class="muted" style="margin:0">Pro Runde duellieren sich zwei von euch 10 Sekunden auf dem Handy. Alle anderen setzen Spielchips auf den Sieger. Die Quoten ergeben sich aus allen Wetten, und der Sieger des Duells bekommt 10 % des Topfs.</p>
+    <label class="small muted" for="nameIn">Dein Name</label>
+    <input id="nameIn" maxlength="16" placeholder="z. B. Carlo" autocomplete="nickname">
+    <div class="row"><input id="codeIn" maxlength="5" placeholder="Code" autocapitalize="characters" style="text-transform:uppercase"><button id="joinBtn">Beitreten</button></div>
+    <div class="row"><button class="alt" id="hostBtn">Neue Runde eröffnen</button><button class="alt hide" id="resumeBtn"></button></div>
+    <div class="msg" id="startMsg"></div>
+  </section>
+
+  <section id="gameView" class="hide">
+    <div class="msg" id="gameMsg"></div>
+    <div class="panel" id="mainPanel"></div>
+    <div class="panel"><h2 style="font-size:22px;margin-bottom:10px">Spieler</h2><div class="plist" id="plist"></div>
+      <div class="row" style="margin-top:10px"><button class="alt hide" id="rebuyBtn">Neue Chips holen</button></div></div>
+    <div class="panel hide" id="hostBox"><div class="row">
+      <button id="startBtn">Spiel starten</button><button class="alt" id="pauseBtn">Pause</button><button class="alt" id="skipBtn">Duell abbrechen</button>
+    </div><p class="small muted" style="margin:8px 0 0">Du bist Gastgeber: Lass diese Seite offen, solange ihr spielt.</p></div>
+    <div class="panel log" id="log" aria-live="polite"></div>
+  </section>
+</div>
+<script src="/peerjs.min.js"></script>
+<script src="/turn-config.js"></script>
+<script src="/common.js"></script>
+<script src="/wett/engine.js"></script>
+<script>
+{
+const W = window.WettEngine;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say = (el, t) => { $(el).textContent = t || ''; };
+const fmt = n => Number(n).toLocaleString('de-CH');
+const Q = new URLSearchParams(location.search);
+const BOT = Q.get('bot') === '1', FAST = Q.get('fast') === '1';
+const T = FAST ? { bet: 1500, duel: 9000, result: 800 } : { bet: 20000, duel: 30000, result: 7000 };
+const PREFIX = 'pokerrunde-fs-';
+
+let myId = FG.store.get('poker-id');
+if (!myId) { myId = Array.from({length: 16}, () => Math.floor(FG.rand() * 36).toString(36)).join(''); FG.store.set('poker-id', myId); }
+let code = null, isHost = false, st = null, sec = null, peer = null, conns = new Map(), hostConn = null, connected = false, everConnected = false;
+let phaseEnd = 0, phaseT = null, retryT = null, openT = null, fails = 0;
+let myPick = null, myAmt = 0, duelDone = {}, duelRun = null;
+
+$('nameIn').value = FG.store.get('poker-name') || '';
+const last = FG.store.get('wett-host');
+if (last && last.code && last.st) { $('resumeBtn').textContent = 'Zurück zu Runde ' + last.code; $('resumeBtn').classList.remove('hide'); }
+const nameVal = () => { const n = $('nameIn').value.trim().slice(0, 16); if (!n) { say('startMsg', 'Bitte zuerst einen Namen eingeben.'); return null; } FG.store.set('poker-name', n); return n; };
+function showGame() {
+  if (!FG.IS_APP) history.replaceState(null, '', '/join/' + code + location.search);
+  $('startView').classList.add('hide'); $('gameView').classList.remove('hide'); $('codeBox').classList.remove('hide');
+  $('codeTxt').textContent = code; $('hostBox').classList.toggle('hide', !isHost);
+}
+
+/* ---------- Gastgeber ---------- */
+const present = new Set();
+function openHostPeer(tries) {
+  peer = new Peer(PREFIX + code.toLowerCase(), FG.PEER_OPTS);
+  peer.on('open', () => { connected = true; say('gameMsg', ''); render(); });
+  peer.on('connection', c => {
+    c.on('data', d => onHostData(c, d));
+    c.on('close', () => { if (c.pid && conns.get(c.pid) === c) { conns.delete(c.pid); present.delete(c.pid); broadcast(); } });
+  });
+  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000));
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { peer.destroy(); if (tries > 0) setTimeout(() => openHostPeer(tries - 1), 5000); else say('gameMsg', 'Dieser Code ist noch belegt. Eröffne eine neue Runde.'); }
+    else if (['network', 'server-error', 'socket-error'].includes(e.type)) say('gameMsg', 'Keine Verbindung zum Vermittlungsserver. Internet prüfen.');
+  });
+}
+function hostCreate() {
+  const n = nameVal(); if (!n || !window.Peer) return;
+  code = FG.newCode('W'); isHost = true;
+  st = W.newRoom({start: 1000}); W.addPlayer(st, myId, n, 1000); present.add(myId);
+  showGame(); persist(); openHostPeer(0); render();
+}
+function hostResume() {
+  const s = FG.store.get('wett-host'); if (!s || !window.Peer) return;
+  code = s.code; st = s.st; sec = s.sec; isHost = true; present.add(myId);
+  if (st.phase === 'bet' || st.phase === 'duel') { // laufende Runde abbrechen, Einsätze zurück
+    if (st.phase === 'duel') for (const [id, b] of Object.entries(st.bets)) { const p = st.players.find(q => q.id === id); if (p) p.chips += b.amt; }
+    st.phase = 'result'; st.result = { winner: null, tie: true, pot: 0, raws: {}, net: {}, note: 'Runde abgebrochen, Einsätze zurück' };
+  }
+  showGame(); openHostPeer(8); setPhaseTimer(T.result, nextRound); render();
+}
+function persist() { FG.store.set('wett-host', {code, st, sec}); }
+function broadcast() {
+  persist();
+  const left = Math.max(0, phaseEnd - Date.now());
+  for (const c of conns.values()) try { c.send({t: 'state', st, left}); } catch {}
+  render();
+}
+function onHostData(c, d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'hello') {
+    const id = String(d.id || '').slice(0, 40); if (!id || id === myId) return;
+    const nm = String(d.name || 'Gast').slice(0, 16);
+    const old = conns.get(id); if (old && old !== c) try { old.close(); } catch {}
+    c.pid = id; conns.set(id, c); present.add(id);
+    const p = st.players.find(q => q.id === id);
+    if (!p) { if (W.addPlayer(st, id, nm, st.cfg.start)) st.log.push(nm + ' ist dabei'); }
+    else { p.name = nm; p.away = false; }
+    broadcast(); return;
+  }
+  const id = c.pid; if (!id) return;
+  handle(id, d);
+}
+function handle(id, d) {
+  if (d.t === 'bet' && d.r === st.round) { const r = W.placeBet(st, id, d.side, d.amt); if (r.error && id === myId) say('gameMsg', r.error); broadcast(); }
+  if (d.t === 'score' && d.r === st.round) { const r = W.submit(st, sec, id, d.raw); if (!r.error) { if (st.phase === 'result') afterResult(); broadcast(); } }
+  if (d.t === 'rebuy') { if (W.rebuy(st, id)) broadcast(); }
+}
+function setPhaseTimer(ms, fn) { clearTimeout(phaseT); phaseEnd = Date.now() + ms; phaseT = setTimeout(fn, ms); }
+function nextRound() {
+  if (!isHost || st.paused) return;
+  st.players.forEach(p => { p.away = p.id !== myId && !present.has(p.id); });
+  const r = W.startRound(st, FG.rand);
+  if (r.error) { say('gameMsg', r.error + '. Lade mehr Freunde ein.'); st.phase = st.round ? 'result' : 'lobby'; broadcast(); return; }
+  sec = r.sec; duelDone = {};
+  setPhaseTimer(T.bet, () => { W.closeBets(st); setPhaseTimer(T.duel + (st.duel.delay || 0), () => { W.timeout(st, sec); afterResult(); broadcast(); }); broadcast(); });
+  broadcast();
+}
+function afterResult() { setPhaseTimer(T.result, nextRound); }
+
+/* ---------- Mitspieler ---------- */
+function join() {
+  const n = nameVal(); const c = $('codeIn').value.trim().toUpperCase(); if (!n || !window.Peer) return;
+  if (!/^[A-Z0-9]{5}$/.test(c)) { say('startMsg', 'Der Code hat 5 Zeichen.'); return; }
+  if (c[0] !== 'W') { location.href = FG.gameOf(c).page + '#' + c; return; }
+  code = c; isHost = false; showGame(); say('gameMsg', 'Verbinde …');
+  peer = new Peer(FG.PEER_OPTS);
+  peer.on('open', connectHost);
+  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000));
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { connected = false; say('gameMsg', everConnected ? 'Gastgeber gerade nicht erreichbar. Neuer Versuch …' : 'Keine offene Runde mit diesem Code. Neuer Versuch …'); retry(); }
+    else if (['network', 'server-error', 'socket-error'].includes(e.type)) say('gameMsg', 'Keine Verbindung zum Vermittlungsserver. Internet prüfen.');
+  });
+}
+function retry() { clearTimeout(retryT); retryT = setTimeout(connectHost, 4000); }
+function connectHost() {
+  if (hostConn) try { hostConn.close(); } catch {}
+  const c = peer.connect(PREFIX + code.toLowerCase(), {reliable: true}); hostConn = c;
+  clearTimeout(openT);
+  openT = setTimeout(() => { if (hostConn !== c || c.open) return; fails++; say('gameMsg', fails >= 2 ? 'Die Verbindung klappt in diesem Netz nicht. Tipp: WLAN aus- und mobile Daten einschalten (oder umgekehrt).' : 'Die Verbindung dauert lange. Neuer Versuch …'); try { c.close(); } catch {} retry(); }, 15000);
+  c.on('open', () => { clearTimeout(openT); fails = 0; connected = true; everConnected = true; say('gameMsg', ''); c.send({t: 'hello', id: myId, name: $('nameIn').value.trim().slice(0, 16)}); });
+  c.on('data', d => { if (d && d.t === 'state') { const prev = st && st.round; st = d.st; phaseEnd = Date.now() + (d.left || 0); if (st.round !== prev) { myPick = null; myAmt = 0; } render(); } });
+  c.on('error', () => { if (hostConn === c) { connected = false; retry(); } });
+  c.on('close', () => { if (hostConn !== c) return; connected = false; if (everConnected) say('gameMsg', 'Verbindung unterbrochen. Neuer Versuch …'); render(); retry(); });
+}
+function send(d) {
+  if (isHost) { handle(myId, d); return; }
+  if (hostConn && connected) hostConn.send(d); else say('gameMsg', 'Keine Verbindung zum Gastgeber.');
+}
+
+/* ---------- Duell auf dem eigenen Handy ---------- */
+function runDuel() {
+  const d = st.duel, r = st.round, area = $('arena');
+  if (!area || duelRun === r) return;
+  duelRun = r;
+  const done = raw => { if (duelDone[r]) return; duelDone[r] = true; send({t: 'score', r, raw}); area.className = 'arena dark'; area.innerHTML = '<div><div class="big">Abgegeben</div><p class="muted">Warte auf das Ergebnis …</p></div>'; };
+  if (BOT) { const raw = d.type === 'reaction' ? (Math.random() < .08 ? -1 : 180 + Math.floor(Math.random() * 300)) : d.type === 'taps' ? 20 + Math.floor(Math.random() * 20) : d.type === 'estimate' ? Math.floor(Math.random() * 2000) : 4200 + Math.floor(Math.random() * 1600); setTimeout(() => done(raw), 50 + Math.random() * 200); return; }
+  if (d.type === 'reaction') {
+    area.className = 'arena red'; area.innerHTML = '<div><div class="big">Warten …</div><p>Tippe, sobald es grün wird.</p></div>';
+    let t0 = 0;
+    const tg = setTimeout(() => { if (duelDone[r]) return; area.className = 'arena green'; area.innerHTML = '<div class="big">JETZT!</div>'; t0 = performance.now(); }, d.delay);
+    area.onpointerdown = () => { if (duelDone[r]) return; if (!t0) { clearTimeout(tg); done(-1); area.innerHTML = '<div><div class="big">Zu früh!</div><p>Fehlstart, das Duell ist verloren.</p></div>'; } else done(performance.now() - t0); };
+  } else if (d.type === 'taps') {
+    let n = 0, live = false, cd = 3;
+    area.className = 'arena dark'; area.innerHTML = '<div><div class="big" id="cd">3</div></div>';
+    const iv = setInterval(() => { cd--; if (cd > 0) { $('cd').textContent = cd; return; } clearInterval(iv); live = true;
+      area.innerHTML = '<div><button class="tapbtn" id="tapB">TIPP!</button><p class="big" id="tapN">0</p></div>';
+      $('tapB').onpointerdown = e => { e.preventDefault(); if (live) $('tapN').textContent = ++n; };
+      setTimeout(() => { live = false; done(n); }, d.ms); }, 800);
+  } else if (d.type === 'estimate') {
+    area.className = 'arena dark';
+    area.innerHTML = `<div style="display:grid;gap:12px;width:100%;max-width:420px"><div style="font-weight:800;font-size:20px">${esc(d.q)}</div><input id="estIn" type="number" inputmode="numeric" placeholder="Deine Schätzung${d.unit ? ' in ' + esc(d.unit) : ''}"><button id="estB">Abgeben</button></div>`;
+    $('estB').onclick = () => { const v = Number($('estIn').value); if ($('estIn').value === '' || !isFinite(v)) return; done(v); };
+  } else if (d.type === 'stopwatch') {
+    area.className = 'arena dark'; area.innerHTML = '<div><div class="big" id="sw">0,00</div><p>Starte die Uhr und stoppe sie bei genau 5,00 s. Nach 1,5 s wird sie unsichtbar.</p><button class="tapbtn" id="swB">Start</button></div>';
+    let t0 = 0, raf = 0;
+    const tick = () => { const t = (performance.now() - t0) / 1000; $('sw').textContent = t < 1.5 ? t.toFixed(2).replace('.', ',') : '?,??'; raf = requestAnimationFrame(tick); };
+    $('swB').onclick = () => { if (!t0) { t0 = performance.now(); $('swB').textContent = 'Stopp'; tick(); } else { cancelAnimationFrame(raf); const ms = performance.now() - t0; $('sw').textContent = (ms / 1000).toFixed(2).replace('.', ','); done(ms); } };
+  }
+}
+
+/* ---------- Darstellung ---------- */
+const nameOf = id => (st.players.find(p => p.id === id) || {name: '?'}).name;
+function render() {
+  if (!st || !code) return;
+  const me = st.players.find(p => p.id === myId);
+  const d = st.duel, o = W.odds(st), meDuel = d && W.isDuelist(st, myId);
+  const q = x => x ? x.toFixed(2).replace('.', ',') + '×' : '–';
+  let h = '';
+  if (st.phase === 'lobby') {
+    h = `<h2 style="font-size:26px">Warten auf Mitspieler</h2><p class="muted">${st.players.length} von 8 dabei. Ab 3 Spielern kann es losgehen. Lade Freunde mit dem Code <b>${esc(code)}</b> ein.</p>`;
+  } else if (d) {
+    const res = st.result, win = res && res.winner;
+    const rawTxt = id => { if (!res) return ''; const r = res.raws[id]; if (r === null || r === undefined) return 'nicht abgegeben';
+      if (d.type === 'reaction') return r < 0 ? 'Fehlstart' : Math.round(r) + ' ms';
+      if (d.type === 'taps') return r + ' Tipps'; if (d.type === 'estimate') return fmt(r) + (d.unit ? ' ' + d.unit : '');
+      return (r / 1000).toFixed(2).replace('.', ',') + ' s'; };
+    const sideBox = (k, id) => `<button class="side ${k}${myPick === k && st.phase === 'bet' ? ' sel' : ''}${win === id ? ' win' : ''}" data-side="${k}" ${st.phase !== 'bet' || meDuel ? 'tabindex="-1"' : ''}>
+      <span class="nm">${esc(nameOf(id))}${id === myId ? ' (du)' : ''}</span><span class="q">${q(o[k])}</span>
+      <span class="st">${res ? esc(rawTxt(id)) : fmt(k === 'a' ? o.ta : o.tb) + ' gesetzt'}</span></button>`;
+    h = `<div class="small muted" style="text-align:center">Runde ${st.round} · Topf ${fmt(o.pot)}</div>
+      <div class="dtype">${esc(d.name)}</div><div class="small muted" style="text-align:center;margin-bottom:10px">${esc(d.how)}</div>
+      <div class="board">${sideBox('a', d.a)}<div class="vs">vs</div>${sideBox('b', d.b)}</div>`;
+    if (st.phase === 'bet') {
+      h += '<div class="timer"><i id="bar"></i></div>';
+      if (meDuel) h += '<p style="text-align:center;font-weight:800">Du bist im Duell! Gleich geht es los …</p>';
+      else if (me) {
+        const mine = st.bets[myId];
+        h += `<p class="small muted" style="margin:10px 0 0">${mine ? 'Deine Wette: ' + fmt(mine.amt) + ' auf ' + esc(nameOf(mine.side === 'a' ? d.a : d.b)) + '. Du kannst sie bis zum Ende ändern.' : 'Tippe auf einen Namen und wähle deinen Einsatz.'}</p>
+          <div class="amts">${[10, 50, 100, 250].map(v => `<button class="alt" data-amt="${v}" ${v > me.chips ? 'disabled' : ''}>${v}</button>`).join('')}<button class="alt" data-amt="all" ${me.chips < st.cfg.minBet ? 'disabled' : ''}>Alles</button></div>
+          <div class="row" style="margin-top:10px"><input id="amtIn" type="number" inputmode="numeric" min="${st.cfg.minBet}" max="${me.chips}" value="${myAmt || ''}" placeholder="Einsatz"><button id="betBtn" ${myPick ? '' : 'disabled'}>Wette setzen</button>${mine ? '<button class="alt" id="unbetBtn">Zurückziehen</button>' : ''}</div>`;
+      }
+    } else if (st.phase === 'duel') {
+      if (d.type === 'estimate' && !meDuel) h += `<p style="text-align:center;font-weight:800;margin:12px 0 0">${esc(d.q)}</p>`;
+      if (meDuel && !(myId in st.scores) && !duelDone[st.round]) h += '<div class="arena dark" id="arena" style="margin-top:14px"></div>';
+      else h += `<p style="text-align:center;margin:14px 0 0" class="muted">Duell läuft … ${Object.keys(st.scores).length} von 2 fertig</p>`;
+    } else if (st.phase === 'result') {
+      const net = res.net || {}, mine = net[myId];
+      h += `<p style="text-align:center;font-weight:800;margin:14px 0 4px">${esc(res.note)}</p>`;
+      if (d.type === 'estimate' && res.answer !== null && res.answer !== undefined) h += `<p style="text-align:center;margin:0" class="muted">${esc(d.q)} Richtig: <b>${fmt(res.answer)}${d.unit ? ' ' + esc(d.unit) : ''}</b></p>`;
+      if (mine !== undefined) h += `<p style="text-align:center;font-size:22px;font-weight:800" class="${mine >= 0 ? 'plus' : 'minus'}">${mine >= 0 ? '+' : ''}${fmt(mine)} Chips für dich</p>`;
+      h += `<p class="small muted" style="text-align:center">${st.paused ? 'Pause' : 'Nächste Runde gleich …'}</p>`;
+    }
+  }
+  const keepArena = $('arena') && st.phase === 'duel' && duelRun === st.round;
+  if (!keepArena) { $('mainPanel').innerHTML = h; duelRun = $('arena') ? null : duelRun; }
+  if (st.phase === 'duel' && meDuel && $('arena')) runDuel();
+  // Ereignisse
+  document.querySelectorAll('.side[data-side]').forEach(b => b.onclick = () => { if (st.phase !== 'bet' || meDuel) return; myPick = b.dataset.side; render(); });
+  document.querySelectorAll('[data-amt]').forEach(b => b.onclick = () => { const me2 = st.players.find(p => p.id === myId); myAmt = b.dataset.amt === 'all' ? me2.chips : +b.dataset.amt; if ($('amtIn')) $('amtIn').value = myAmt; });
+  if ($('amtIn')) $('amtIn').oninput = () => { myAmt = +$('amtIn').value; };
+  if ($('betBtn')) $('betBtn').onclick = () => { const a = +$('amtIn').value || myAmt; if (!myPick || !a) { say('gameMsg', 'Wähle einen Namen und einen Einsatz.'); return; } myAmt = a; send({t: 'bet', r: st.round, side: myPick, amt: a}); };
+  if ($('unbetBtn')) $('unbetBtn').onclick = () => send({t: 'bet', r: st.round, side: 'a', amt: 0});
+  // Spielerliste
+  const net = st.phase === 'result' && st.result ? st.result.net : {};
+  $('plist').innerHTML = st.players.slice().sort((x, y) => y.chips - x.chips).map(p => {
+    const b = st.bets[p.id], n = net[p.id];
+    const tag = p.away ? 'abwesend' : W.isDuelist(st, p.id) && st.phase !== 'lobby' ? 'im Duell' : b && st.phase !== 'result' ? 'setzt ' + fmt(b.amt) : '';
+    return `<div class="pl"><span>${esc(p.name)}${p.id === myId ? ' (du)' : ''} <span class="small muted">${esc(tag)}</span>${n ? ` <span class="small ${n > 0 ? 'plus' : 'minus'}">${n > 0 ? '+' : ''}${fmt(n)}</span>` : ''}</span><span class="c">${fmt(p.chips)}</span></div>`;
+  }).join('');
+  $('rebuyBtn').classList.toggle('hide', !(me && me.chips === 0));
+  $('log').innerHTML = st.log.slice().reverse().map(l => '<div>' + esc(l) + '</div>').join('');
+  if (isHost) {
+    $('startBtn').classList.toggle('hide', st.phase !== 'lobby' && !st.paused && !(st.phase === 'result' && !phaseT));
+    $('startBtn').textContent = st.phase === 'lobby' ? 'Spiel starten' : 'Weiter';
+    $('startBtn').disabled = st.players.filter(p => !p.away).length < 3;
+    $('pauseBtn').classList.toggle('hide', st.phase === 'lobby');
+    $('pauseBtn').textContent = st.paused ? 'Weiterspielen' : 'Pause nach dieser Runde';
+    $('skipBtn').classList.toggle('hide', st.phase !== 'duel');
+  }
+  if (!connected && !isHost) say('gameMsg', $('gameMsg').textContent || 'Keine Verbindung zum Gastgeber.');
+  if (BOT) botAct();
+}
+setInterval(() => { const b = $('bar'); if (b && st && st.phase === 'bet') b.style.width = Math.max(0, Math.min(100, (phaseEnd - Date.now()) / T.bet * 100)) + '%'; }, 200);
+
+/* ---------- Testbot (nur mit ?bot=1) ---------- */
+let botRound = 0;
+function botAct() {
+  if (st.phase === 'bet' && botRound !== st.round && !W.isDuelist(st, myId)) {
+    botRound = st.round; const me = st.players.find(p => p.id === myId); if (!me) return;
+    if (me.chips === 0) { send({t: 'rebuy'}); return; }
+    if (Math.random() < .85) setTimeout(() => send({t: 'bet', r: st.round, side: Math.random() < .5 ? 'a' : 'b', amt: Math.max(st.cfg.minBet, Math.min(me.chips, Math.floor(Math.random() * me.chips * .5)))}), Math.random() * 400);
+  }
+  if (st.phase === 'result') { const me = st.players.find(p => p.id === myId); if (me && me.chips === 0) send({t: 'rebuy'}); }
+}
+
+/* ---------- Knöpfe ---------- */
+$('joinBtn').onclick = join;
+$('codeIn').onkeydown = e => { if (e.key === 'Enter') join(); };
+$('hostBtn').onclick = hostCreate;
+$('resumeBtn').onclick = hostResume;
+$('inviteBtn').onclick = () => FG.invite(code, $('inviteBtn'));
+$('leaveBtn').onclick = () => { try { peer && peer.destroy(); } catch {} location.href = '/index.html'; };
+$('rebuyBtn').onclick = () => send({t: 'rebuy'});
+$('startBtn').onclick = () => { st.paused = false; nextRound(); };
+$('pauseBtn').onclick = () => { st.paused = !st.paused; if (!st.paused && st.phase === 'result') setPhaseTimer(1000, nextRound); broadcast(); };
+$('skipBtn').onclick = () => { if (st.phase === 'duel') { clearTimeout(phaseT); W.timeout(st, sec); afterResult(); broadcast(); } };
+addEventListener('beforeunload', e => { if (isHost && st && st.phase !== 'lobby' && !BOT) { e.preventDefault(); e.returnValue = ''; } });
+
+const c0 = FG.codeFrom(location.hash) || FG.codeFrom(location.pathname);
+if (location.hash === '#host' && $('nameIn').value.trim() && window.Peer) { history.replaceState(null, '', location.pathname + location.search); hostCreate(); }
+else if (c0) { $('codeIn').value = c0; if ($('nameIn').value.trim()) join(); else say('startMsg', 'Gib deinen Namen ein und tippe auf Beitreten.'); }
+}
+</script>
+</body>
+</html>
