@@ -123,6 +123,7 @@ header h1{font-size:clamp(26px,4vw,38px);color:var(--gold)}
   </section>
 </div>
 <script src="peerjs.min.js"></script>
+<script src="turn-config.js"></script>
 <script src="engine.js"></script>
 <script>
 {
@@ -137,7 +138,11 @@ const rand = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); re
 const say = (el, t) => { $(el).textContent = t || ''; };
 const PREFIX = 'pokerrunde-fs-';
 const PS = new URLSearchParams(location.search).get('ps');
-const POPT = PS ? {host: PS.split(':')[0], port: +PS.split(':')[1], path: '/', secure: false} : {};
+const ICE = [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:stun.cloudflare.com:3478'}]
+  .concat(Array.isArray(window.POKER_TURN) ? window.POKER_TURN : [])
+  .concat([{urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp'}]);
+const POPT = Object.assign(PS ? {host: PS.split(':')[0], port: +PS.split(':')[1], path: '/', secure: false} : {}, {config: {iceServers: ICE}});
+let fails = 0, openT = null;
 
 let myId = store.get('poker-id');
 if (!myId) { myId = Array.from({length: 16}, () => Math.floor(rand() * 36).toString(36)).join(''); store.set('poker-id', myId); }
@@ -264,9 +269,20 @@ function connectHost() {
   if (hostConn) try { hostConn.close(); } catch {}
   const c = peer.connect(PREFIX + code.toLowerCase(), {reliable: true});
   hostConn = c;
-  c.on('open', () => { connected = true; everConnected = true; say('gameMsg', ''); c.send({t: 'hello', id: myId, name: $('nameIn').value.trim().slice(0, 16)}); });
+  clearTimeout(openT);
+  openT = setTimeout(() => {
+    if (hostConn !== c || c.open) return;
+    fails++;
+    say('gameMsg', fails >= 2
+      ? 'Die Verbindung zum Geber klappt in diesem Netz nicht. Tipp: WLAN aus- und mobile Daten einschalten (oder umgekehrt), dann versucht es die Seite von selbst wieder.'
+      : 'Die Verbindung dauert lange. Neuer Versuch …');
+    try { c.close(); } catch {}
+    retry();
+  }, 15000);
+  c.on('open', () => { clearTimeout(openT); fails = 0; connected = true; everConnected = true; say('gameMsg', ''); c.send({t: 'hello', id: myId, name: $('nameIn').value.trim().slice(0, 16)}); });
   c.on('data', d => { if (d && d.t === 'state') { st = d.st; myHole = d.hole; render(); } });
-  c.on('close', () => { if (hostConn !== c) return; connected = false; say('gameMsg', 'Verbindung zum Geber unterbrochen. Neuer Versuch …'); render(); retry(); });
+  c.on('error', () => { if (hostConn === c) { connected = false; retry(); } });
+  c.on('close', () => { if (hostConn !== c) return; connected = false; if (everConnected) say('gameMsg', 'Verbindung zum Geber unterbrochen. Neuer Versuch …'); render(); retry(); });
 }
 
 /* ---------- Aktionen ---------- */
