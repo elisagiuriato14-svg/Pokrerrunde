@@ -16,7 +16,7 @@ window.PokerTable = (() => {
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
   // Geometrie in Prozent der Bühne
-  const geo = narrow => narrow ? { cx: 50, cy: 59, rx: 44, ry: 29, top: 30, deal: [50, 32], board: 53, pot: 65 }
+  const geo = narrow => narrow ? { cx: 50, cy: 63, rx: 44, ry: 26, top: 37, deal: [50, 39], board: 58, pot: 69 }
                                : { cx: 50, cy: 61, rx: 41, ry: 27, top: 34, deal: [50, 36], board: 56, pot: 68 };
   function slotAngles(n) {
     const span = 250 * Math.PI / 180, step = Math.min(span / Math.max(1, n - 1), 52 * Math.PI / 180);
