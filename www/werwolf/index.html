@@ -8,7 +8,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
-<link rel="stylesheet" href="../ui.css?v=1796700004">
+<link rel="stylesheet" href="../ui.css?v=1796700005">
 <style>
 /* Werwolf: düsteres Dorf bei Nacht, heller Tag. Knöpfe und Listen im App-Stil, Farben je nach Tageszeit. */
 body{min-height:100dvh;overflow-x:clip;transition:background-color .8s,color .8s}
@@ -177,9 +177,9 @@ body.day .sky .far{fill:#9fb98a}body.day .sky .near{fill:#5f7d4d}body.day .sky .
 </div>
 <div class="scrim hide" id="guideScrim"><div class="guide" role="dialog" aria-modal="true" aria-labelledby="guideH" id="guideBox"></div></div>
 <script src="../peerjs.min.js"></script>
-<script src="../turn-config.js?v=1796700004"></script>
-<script src="../common.js?v=1796700004"></script>
-<script src="engine.js?v=1796700004"></script>
+<script src="../turn-config.js?v=1796700005"></script>
+<script src="../common.js?v=1796700005"></script>
+<script src="engine.js?v=1796700005"></script>
 <script>
 {
 const E = window.WerwolfEngine, R = E.ROLES;
@@ -378,10 +378,6 @@ function renderAct() {
     } else if (me.task === 'guard') {
       h = `<h3>🛡️ Wen beschützt du heute Nacht?</h3><p class="muted small" style="margin:0">Nicht zweimal hintereinander denselben.</p>` +
         pickGrid({ids: living(), chosen: act.target ? [act.target] : [], disabled: id => id === me.lastGuard});
-    } else if (me.task === 'girl') {
-      h = `<h3>👀 Willst du blinzeln?</h3><p class="muted small" style="margin:0">Wenn du blinzelst, siehst du vielleicht einen Werwolf. Aber in 1 von 4 Fällen erwischen sie dich, und du stirbst.</p>
-        <div class="row" style="margin-top:12px"><button class="${act.peek ? '' : 'alt'}" id="gPeek">Blinzeln</button><button class="${done && !act.peek ? '' : 'alt'}" id="gSleep">Augen zu</button></div>` +
-        (done ? `<p class="muted small" style="margin:10px 0 0">${act.peek ? 'Du blinzelst. Am Morgen weisst du mehr.' : 'Du schläfst tief.'} Du kannst bis zum Morgen umentscheiden.</p>` : '');
     } else if (me.task === 'cupid') {
       const ch = done ? act.targets : sel;
       h = `<h3>💘 Wen verliebst du?</h3><p class="muted small" style="margin:0">Wähle zwei Spieler, du darfst dich selbst wählen.</p>` +
@@ -416,8 +412,6 @@ function renderAct() {
   box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => onPick(b.dataset.pk));
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   on('cupidGo', () => send({t: 'night', targets: sel}));
-  on('gPeek', () => send({t: 'night', peek: true}));
-  on('gSleep', () => send({t: 'night', peek: false}));
   on('wHeal', () => send({t: 'witch', heal: true, poison: witchPoison}));
   on('wDone', () => send({t: 'witch', heal: false, poison: witchPoison}));
   on('voteNone', () => send({t: 'vote', target: null}));
@@ -442,7 +436,7 @@ function renderRole() {
   if (me.role === 'wolf') { const pack = v.players.filter(p => p.role === 'wolf' && p.id !== me.id).map(p => p.name + (p.wname ? ' (' + p.wname + ')' : '')); extra.push(`<span class="tag">🐺 Rudel: ${pack.length ? esc(pack.join(', ')) : 'nur du'}</span>`); }
   if (me.role === 'witch' && me.potions) extra.push(`<span class="tag">Heiltrank ${me.potions.heal ? '✓' : '✗'} · Gift ${me.potions.poison ? '✓' : '✗'}</span>`);
   if (me.role === 'seer' && me.seen && me.seen.length) extra.push(...me.seen.map(s => `<span class="tag">${esc(nm(s.id))}: ${roleTxt(s.role)}</span>`));
-  if (me.role === 'girl') extra.push(...(me.seen || []).map(s => `<span class="tag">👀 Nacht ${s.night}: ${esc(nm(s.id))} ist ein Werwolf</span>`), me.seen && me.seen.length ? '' : '<span class="tag">👀 Noch keinen Wolf gesehen</span>');
+  if (me.role === 'girl') extra.push(v.cfg.chat ? '<span class="tag">👀 Du liest nachts den Rudelchat mit (nur lesen)</span>' : '');
   if (me.mute) extra.push('<span class="tag">Entlarvt, keine Stimme mehr</span>');
   box.innerHTML = `<div class="rolebox"><div class="rcard" id="rcard" style="--rbg:${RBG[me.role]}" aria-label="Rolle anzeigen"><div class="back"><i>🌕</i>Gedrückt halten</div><div class="front"><i>${r.ic}</i><b>${esc(r.name)}</b></div></div>
     <div class="rinfo"><div class="t">Deine Rolle</div><p>Halte die Karte gedrückt, damit niemand mitliest.</p><p id="rtip" class="hide">${esc(r.tip)}</p><div class="chipsline hide" id="rext">${extra.join('')}</div></div></div>`;
@@ -544,7 +538,7 @@ function renderChat() {
   let can = true, hd = 'Chat';
   if (ph !== 'lobby' && ph !== 'end' && me.role) {
     if (!me.alive) hd = '💀 Geisterchat (nur Tote lesen mit)';
-    else if (isNight()) { can = me.role === 'wolf'; hd = me.role === 'wolf' ? '🐺 Rudelchat (geheim)' : 'Chat (nachts still)'; }
+    else if (isNight()) { can = me.role === 'wolf'; hd = me.role === 'wolf' ? (v.roleCount.girl ? '🐺 Rudelchat (die Blinzelchaya liest vielleicht mit)' : '🐺 Rudelchat (geheim)') : me.role === 'girl' ? '👀 Du blinzelst: Rudelchat (nur lesen)' : 'Chat (nachts still)'; }
     else hd = 'Dorfplatz';
   } else if (ph !== 'lobby' && ph !== 'end' && !me.role) can = false;
   $('chatH').textContent = hd;
