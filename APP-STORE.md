@@ -8,7 +8,7 @@ Das Projekt ist mit [Capacitor](https://capacitorjs.com) als App für iPhone und
 - App-Icon und Startbild für beide Plattformen (Quelle: `resources/`).
 - Beitreten in der App: per Tischcode oder per Einladungslink.
   - App-Link: `pokerrunde://join/CODE` öffnet die App direkt am Tisch.
-  - Web-Link: `https://pokrerrunde.netlify.app/join/CODE` öffnet die Webseite. Wenn die App installiert ist und die Verknüpfung unten eingerichtet ist, öffnet er die App.
+  - Web-Link: `https://elisagiuriato14-svg.github.io/Pokrerrunde/join/CODE` öffnet die Webseite. Wenn die App installiert ist und die Verknüpfung unten eingerichtet ist, öffnet er die App.
 - «Freunde einladen» öffnet in der App das Teilen-Menü (WhatsApp, SMS usw.).
 - Bei jedem Push baut GitHub automatisch eine Android-Testversion (Reiter «Actions», Datei `pokerrunde-android-test`).
 
@@ -30,7 +30,7 @@ Das Projekt ist mit [Capacitor](https://capacitorjs.com) als App für iPhone und
 ## Web-Links direkt in der App öffnen (später)
 
 - Android: Datei `www/.well-known/assetlinks.json` mit dem SHA-256-Fingerabdruck deines Signaturschlüssels anlegen.
-- iPhone: in Xcode «Associated Domains» mit `applinks:pokrerrunde.netlify.app` hinzufügen und `www/.well-known/apple-app-site-association` mit deiner Team-ID anlegen.
+- iPhone: in Xcode «Associated Domains» mit `applinks:elisagiuriato14-svg.github.io/Pokrerrunde` hinzufügen und `www/.well-known/apple-app-site-association` mit deiner Team-ID anlegen.
 
 Beides braucht die Daten aus deinen Entwicklerkonten. Claude kann die Dateien anlegen, sobald du sie hast.
 
