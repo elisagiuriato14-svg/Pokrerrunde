@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Werwolf – Pokerrunde</title>
+<meta name="theme-color" content="#0b1026">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../ui.css?v=1796700001">
+<style>
+/* Werwolf: düsteres Dorf bei Nacht, heller Tag. Knöpfe und Listen im App-Stil, Farben je nach Tageszeit. */
+body{min-height:100dvh;overflow-x:clip;transition:background-color .8s,color .8s}
+body.night,body.lobby{color-scheme:dark;
+  --bg:#070b1d;--bg2:rgba(28,34,66,.78);--bg3:#252c52;--fill:rgba(160,170,220,.16);--label:#eef0ff;--label2:rgba(220,225,255,.62);--label3:rgba(220,225,255,.32);--sep:rgba(150,160,220,.22);
+  --gold:#e3b341;--gold-hi:#f0c95f;--on-gold:#1a1200;--red:#ff5a4e;--green:#4cd97b;--bar:rgba(7,11,29,.78);--shadow:0 10px 30px rgba(0,0,0,.35)}
+body.day{color-scheme:light;
+  --bg:#f6efe2;--bg2:rgba(255,252,245,.9);--bg3:#efe4d0;--fill:rgba(120,90,40,.1);--label:#2a2014;--label2:rgba(60,45,25,.66);--label3:rgba(60,45,25,.34);--sep:rgba(90,70,40,.2);
+  --gold:#a8770e;--gold-hi:#c99a2e;--on-gold:#fff;--red:#d63a2f;--green:#2b9a4a;--bar:rgba(246,239,226,.85);--shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(80,50,10,.1)}
+.nav{position:sticky;top:0;z-index:5;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);padding:env(safe-area-inset-top) 0 0}
+.nav .in{max-width:760px;margin:0 auto;height:46px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 8px}
+.nav .back{color:var(--gold);text-decoration:none;font-size:17px;display:flex;align-items:center;gap:2px;padding:6px 8px}
+.nav .back svg{width:12px;height:20px}
+.nav h1{font-size:17px;font-weight:600;margin:0;text-align:center}
+.nav .r{justify-self:end;display:flex;gap:2px}
+.nav .r button{background:none;color:var(--gold);font-weight:400;padding:0 8px;min-height:40px}
+.nav #leaveBtn{color:var(--red)}
+body:has(#codeBox.hide) #leaveBtn{display:none}
+.wrap{max-width:760px;margin:0 auto;padding:12px 16px calc(40px + env(safe-area-inset-bottom))}
+h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+h3{margin:0 0 8px;font-size:19px}
+.code{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin:6px 0 14px}
+.code b{font:700 20px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.22em;background:var(--bg2);color:var(--label);padding:9px 8px 9px 14px;border-radius:10px}
+button,input{font:inherit;font-size:17px;min-height:44px;border-radius:12px}
+button{padding:0 16px;border:0;background:var(--gold);color:var(--on-gold);font-weight:600;transition:transform .12s,opacity .12s}
+button:active{transform:scale(.97);opacity:.85}
+button.alt{background:var(--fill);color:var(--label)}
+button.red{background:var(--red);color:#fff}
+button:disabled{opacity:.35;cursor:not-allowed}
+input{padding:0 14px;border:0;background:var(--bg2);color:var(--label)}
+.panel{background:var(--bg2);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.panel input{background:var(--fill)}
+.muted{color:var(--label2)}.small{font-size:14px}
+.msg{color:var(--label2);font-size:15px;text-align:center;margin:0 0 8px}
+.msg:empty{display:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>input{flex:1 1 150px}
+.start{display:grid;gap:12px}
+/* Himmel und Dorf */
+.sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;transition:background .9s}
+body.night .sky,body.lobby .sky{background:radial-gradient(120% 70% at 70% 0%,#1d2a63 0%,#0d1435 45%,#060914 100%)}
+body.day .sky{background:linear-gradient(#bfe0f5 0%,#f6e9cf 55%,#f6efe2 100%)}
+.sky .stars{position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 32% 8%,#fff,transparent),radial-gradient(1.2px 1.2px at 52% 22%,#fff,transparent),radial-gradient(1px 1px at 72% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 30%,#fff,transparent),radial-gradient(1px 1px at 22% 36%,#fff,transparent),radial-gradient(1px 1px at 62% 40%,#ddd,transparent),radial-gradient(1.3px 1.3px at 8% 52%,#fff,transparent),radial-gradient(1px 1px at 92% 6%,#fff,transparent),radial-gradient(1px 1px at 44% 48%,#fff,transparent);transition:opacity .9s}
+body.day .sky .stars{opacity:0}
+.sky .orb{position:absolute;top:calc(56px + env(safe-area-inset-top));right:8%;width:86px;height:86px;border-radius:50%;transition:all .9s}
+body.night .sky .orb,body.lobby .sky .orb{background:radial-gradient(circle at 38% 36%,#fffbe8,#f2e6b8 55%,#cdbd85);box-shadow:0 0 60px 18px rgba(255,240,190,.22)}
+body.night .sky .orb::after,body.lobby .sky .orb::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;left:20px;top:44px;background:rgba(160,140,90,.25);box-shadow:30px -18px 0 -4px rgba(160,140,90,.2),36px 10px 0 -6px rgba(160,140,90,.18)}
+body.day .sky .orb{background:radial-gradient(circle,#fff6c8,#ffd35a 60%,#ffb82e);box-shadow:0 0 80px 30px rgba(255,200,80,.45)}
+.sky svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:34vh;min-height:180px}
+.sky .far{fill:#111a3d;transition:fill .9s}.sky .near{fill:#050814;transition:fill .9s}.sky .win{fill:#ffcf5a;transition:opacity .9s}
+body.day .sky .far{fill:#9fb98a}body.day .sky .near{fill:#5f7d4d}body.day .sky .win{opacity:0}
+/* Phasen-Kopf */
+.stage{text-align:center;padding:18px 8px 10px}
+.stage .ph{font:800 30px/1.1 var(--round);letter-spacing:-.01em}
+.stage .sub{color:var(--label2);margin-top:6px;font-size:16px}
+.timer{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 12px;border-radius:99px;background:var(--fill);font:600 15px/1 var(--round);font-variant-numeric:tabular-nums}
+.timer.warn{color:var(--red)}
+.news{display:grid;gap:8px;font-size:17px;line-height:1.4}
+.news div{padding:10px 12px;border-radius:12px;background:var(--fill)}
+/* Rollenkarte */
+.rolebox{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.rcard{width:104px;aspect-ratio:5/7;border-radius:14px;position:relative;display:grid;place-items:center;user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer;
+  background:repeating-linear-gradient(45deg,#2a1d0b 0 6px,#36260f 6px 12px);box-shadow:inset 0 0 0 3px #c99a2e,inset 0 0 0 6px #2a1d0b,0 10px 24px rgba(0,0,0,.4)}
+.rcard .back{font:800 13px/1.2 var(--round);color:#f0c95f;text-align:center;padding:8px}
+.rcard .back i{display:block;font-style:normal;font-size:34px;margin-bottom:4px}
+.rcard.show{background:var(--rbg,#333)}
+.rcard .front{display:none;text-align:center;color:#fff}
+.rcard.show .front{display:block}.rcard.show .back{display:none}
+.rcard .front i{display:block;font-style:normal;font-size:52px;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+.rcard .front b{display:block;font:800 14px/1.1 var(--round);margin-top:8px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.rinfo .t{font-weight:700;font-size:19px}
+.rinfo p{margin:4px 0 0;color:var(--label2);font-size:15px}
+.chipsline{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;background:var(--fill);font-size:14px}
+/* Spieler-Auswahl */
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.pk{min-height:54px;border-radius:14px;background:var(--fill);color:var(--label);font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 8px;line-height:1.15}
+.pk small{font-weight:500;font-size:12px;color:var(--label2)}
+.pk.on{background:var(--gold);color:var(--on-gold)}.pk.on small{color:inherit;opacity:.8}
+.pk.dead{opacity:.35;pointer-events:none;text-decoration:line-through}
+/* Spielerliste */
+.plist{display:grid}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:.5px solid var(--sep)}
+.pl:first-child{border-top:0}
+.pl .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font-size:18px}
+.pl .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .s{font-size:14px;color:var(--label2)}
+.pl .c{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.pl.dead .n{text-decoration:line-through;opacity:.6}
+.pl .x{background:none;color:var(--red);min-height:30px;padding:0 6px;font-size:14px}
+/* Einstellungen */
+.opt{display:flex;align-items:center;gap:10px;min-height:46px;border-top:.5px solid var(--sep)}
+.opt:first-of-type{border-top:0}
+.opt .l{flex:1}
+.sw{appearance:none;-webkit-appearance:none;width:51px;height:31px;min-height:31px;border-radius:99px;background:var(--fill);position:relative;padding:0;cursor:pointer;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:transform .2s}
+.sw:checked{background:var(--green)}.sw:checked::after{transform:translateX(20px)}
+.seg{display:flex;gap:4px;background:var(--fill);border-radius:10px;padding:2px}
+.seg button{min-height:30px;padding:0 10px;border-radius:8px;background:none;color:var(--label);font-weight:500;font-size:15px}
+.seg button.on{background:var(--bg3);font-weight:600}
+.rolesum{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+/* Wetten */
+.stakes{display:flex;gap:6px;margin:8px 0}
+.stakes button{flex:1;min-height:36px;border-radius:99px;background:var(--fill);color:var(--label);font-size:15px}
+.stakes button.on{background:var(--gold);color:var(--on-gold)}
+.feed{display:grid;gap:6px;max-height:200px;overflow:auto;font-size:15px;margin-top:8px}
+.plus{color:var(--green)}.minus{color:var(--red)}
+/* Chat */
+.chatbox{display:grid;gap:6px;max-height:240px;overflow:auto;font-size:15px;margin-bottom:10px}
+.chatbox:empty::before{content:"Noch keine Nachrichten.";color:var(--label3)}
+.chatbox .m b{font-weight:600}
+.chatbox .m.wolf{color:#ff8b7f}.chatbox .m.dead{color:var(--label2);font-style:italic}
+.wintitle{font:800 26px/1.2 var(--round);text-align:center;margin:4px 0 12px}
+.toast{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;background:var(--bg3);color:var(--label);padding:12px 18px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.35);font-weight:700;max-width:calc(100% - 32px);text-align:center}
+@media (prefers-reduced-motion:no-preference){.panel{animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body class="lobby">
+<div class="sky" aria-hidden="true"><div class="stars"></div><div class="orb"></div>
+  <svg viewBox="0 0 400 140" preserveAspectRatio="none">
+    <path class="far" d="M0 90 L20 70 L34 84 L52 58 L70 80 L88 62 L110 84 L130 66 L150 86 L176 60 L198 82 L222 64 L246 84 L270 56 L292 80 L316 64 L338 82 L362 60 L384 78 L400 70 V140 H0Z"/>
+    <path class="near" d="M0 140 V112 H28 V96 L44 82 L60 96 V112 H90 L100 100 L110 112 H150 V92 L168 76 L186 92 V112 H230 L238 104 L246 112 H262 V100 L282 84 L302 100 V112 H336 L344 98 L352 112 H372 V94 L386 82 L400 92 V140Z"/>
+    <rect class="win" x="40" y="99" width="6" height="7" rx="1"/><rect class="win" x="164" y="96" width="7" height="8" rx="1"/><rect class="win" x="278" y="104" width="6" height="7" rx="1"/><rect class="win" x="381" y="98" width="5" height="6" rx="1"/>
+  </svg>
+</div>
+<nav class="nav"><div class="in"><a class="back" href="../index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Werwolf</h1><span class="r"><button id="voiceBtn" aria-label="Erzählerstimme">🔇</button><button id="leaveBtn">Verlassen</button></span></div></nav>
+<div class="wrap">
+  <div class="code hide" id="codeBox"><b id="codeTxt"></b><button id="inviteBtn">Freunde einladen</button></div>
+
+  <section id="startView" class="panel start">
+    <h2>Werwolf mit Freunden</h2>
+    <p class="muted" style="margin:0">Jeder bekommt am eigenen Handy eine geheime Rolle. Nachts schlagen die Werwölfe zu, tagsüber sucht das Dorf die Schuldigen. Die App ist der Spielleiter. Mit Wetten auf die Wölfe, nur mit Spielchips.</p>
+    <label class="small muted" for="nameIn">Dein Name</label>
+    <input id="nameIn" maxlength="16" placeholder="z. B. Carlo" autocomplete="nickname">
+    <div class="row"><input id="codeIn" maxlength="5" placeholder="Code" autocapitalize="characters" style="text-transform:uppercase"><button id="joinBtn">Beitreten</button></div>
+    <div class="row"><button class="alt" id="hostBtn">Neues Dorf eröffnen</button><button class="alt hide" id="resumeBtn"></button></div>
+    <div class="msg" id="startMsg"></div>
+  </section>
+
+  <section id="gameView" class="hide">
+    <div class="stage"><div class="ph" id="phTitle">Das Dorf versammelt sich</div><div class="sub" id="phSub"></div><div class="timer hide" id="timer"></div></div>
+    <div class="msg" id="gameMsg"></div>
+    <div class="panel hide" id="newsBox"><div class="news" id="news"></div><div class="row hide" id="skipNewsRow" style="margin-top:10px"><button class="alt" id="skipNews">Weiter</button></div></div>
+    <div class="panel hide" id="endBox"></div>
+    <div class="panel hide" id="actBox"></div>
+    <div class="panel hide" id="roleBox"></div>
+    <div class="panel hide" id="lobbyBox"></div>
+    <div class="panel hide" id="betBox"></div>
+    <div class="panel hide" id="chatPanel"><h3 id="chatH">Chat</h3><div class="chatbox" id="chatBox" aria-live="polite"></div><div class="row" id="chatRow"><input id="chatIn" maxlength="200" placeholder="Nachricht" autocomplete="off"><button id="chatBtn">Senden</button></div></div>
+    <div class="panel"><h3>Dorfbewohner</h3><div class="plist" id="plist"></div></div>
+    <p class="small muted hide" id="hostNote" style="text-align:center">Du bist Gastgeber: Lass diese Seite offen, solange ihr spielt.</p>
+  </section>
+</div>
+<script src="../peerjs.min.js"></script>
+<script src="../turn-config.js?v=1796700001"></script>
+<script src="../common.js?v=1796700001"></script>
+<script src="engine.js?v=1796700001"></script>
+<script>
+{
+const E = window.WerwolfEngine, R = E.ROLES;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say = (el, t) => { $(el).textContent = t || ''; };
+const fmt = n => Number(n || 0).toLocaleString('de-CH');
+const fx = n => String(n).replace('.', ',');
+const PREFIX = 'pokerrunde-fs-';
+const RBG = { wolf: 'radial-gradient(circle at 50% 30%,#7a1f1f,#2b0707)', villager: 'radial-gradient(circle at 50% 30%,#6b5a2e,#2a2210)', seer: 'radial-gradient(circle at 50% 30%,#5b3c9e,#1d1140)', witch: 'radial-gradient(circle at 50% 30%,#2f7a4b,#0b2a17)',
+  hunter: 'radial-gradient(circle at 50% 30%,#7a5a2a,#2a1a07)', cupid: 'radial-gradient(circle at 50% 30%,#b4436d,#3d0b1f)', guard: 'radial-gradient(circle at 50% 30%,#2f5d8f,#0b1d33)', idiot: 'radial-gradient(circle at 50% 30%,#b07b1c,#3a2404)' };
+
+let myId = FG.store.get('poker-id');
+if (!myId) { myId = Array.from({length: 16}, () => Math.floor(FG.rand() * 36).toString(36)).join(''); FG.store.set('poker-id', myId); }
+let code = null, isHost = false, st = null, v = null, peer = null, conns = new Map(), hostConn = null, connected = false, everConnected = false;
+let retryT = null, openT = null, fails = 0, deadline = 0, lastPhaseKey = '', stake = 25, sel = [], witchPoison = null, chatSeen = 0, chatOpen = false;
+let voice = !!FG.store.get('ww-voice');
+
+$('nameIn').value = FG.store.get('poker-name') || '';
+const last = FG.store.get('ww-host');
+if (last && last.code && last.st) { $('resumeBtn').textContent = 'Zurück zu Dorf ' + last.code; $('resumeBtn').classList.remove('hide'); }
+const nameVal = () => { const n = $('nameIn').value.trim().slice(0, 16); if (!n) { say('startMsg', 'Bitte zuerst einen Namen eingeben.'); return null; } FG.store.set('poker-name', n); return n; };
+function showGame() {
+  if (!FG.IS_APP) history.replaceState(null, '', location.pathname + location.search + '#' + code);
+  $('startView').classList.add('hide'); $('gameView').classList.remove('hide'); $('codeBox').classList.remove('hide');
+  $('codeTxt').textContent = code; $('hostNote').classList.toggle('hide', !isHost);
+}
+
+/* ---------- Gastgeber ---------- */
+function openHostPeer(tries) {
+  peer = new Peer(PREFIX + code.toLowerCase(), FG.PEER_OPTS);
+  peer.on('open', () => { connected = true; say('gameMsg', ''); });
+  peer.on('connection', c => {
+    c.on('data', d => onHostData(c, d));
+    c.on('close', () => { if (c.pid && conns.get(c.pid) === c) { conns.delete(c.pid); const p = st.players.find(q => q.id === c.pid); if (p) p.here = false; broadcast(); } });
+  });
+  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000));
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { peer.destroy(); if (tries > 0) setTimeout(() => openHostPeer(tries - 1), 5000); else say('gameMsg', 'Dieser Code ist noch belegt. Eröffne ein neues Dorf.'); }
+    else if (['network', 'server-error', 'socket-error'].includes(e.type)) say('gameMsg', 'Keine Verbindung zum Vermittlungsserver. Internet prüfen.');
+  });
+}
+function hostCreate() {
+  const n = nameVal(); if (!n || !window.Peer) return;
+  code = FG.newCode('M'); isHost = true;
+  st = E.newRoom(); E.addPlayer(st, myId, n); st.players[0].here = true;
+  showGame(); openHostPeer(0); broadcast();
+}
+function hostResume() {
+  const s = FG.store.get('ww-host'); if (!s || !window.Peer) return;
+  code = s.code; st = s.st; isHost = true;
+  st.players.forEach(p => p.here = p.id === myId);
+  // Uhr läuft weiter, aber nicht rückwirkend: aktuelle Phase bekommt wieder volle Zeit
+  if (st.until) st.until = Date.now() + 30000;
+  showGame(); openHostPeer(8); broadcast();
+}
+function persist() { FG.store.set('ww-host', {code, st}); }
+function broadcast() {
+  if (!st) return;
+  persist();
+  const now = Date.now();
+  for (const [pid, c] of conns) try { c.send({t: 'view', v: E.view(st, pid, now)}); } catch {}
+  gotView(E.view(st, myId, now));
+}
+function onHostData(c, d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'hello') {
+    const id = String(d.id || '').slice(0, 40); if (!id || id === myId) return;
+    const nm = String(d.name || 'Gast').slice(0, 16);
+    const old = conns.get(id); if (old && old !== c) try { old.close(); } catch {}
+    c.pid = id; conns.set(id, c);
+    if (!E.addPlayer(st, id, nm)) { try { c.send({t: 'err', m: 'Das Dorf ist voll.'}); } catch {} return; }
+    st.players.find(p => p.id === id).here = true;
+    broadcast(); return;
+  }
+  if (c.pid) handle(c.pid, d, c);
+}
+function handle(id, d, c) {
+  const now = Date.now();
+  const r = d.t === 'host' ? (id === myId ? E.hostAct(st, d.a || {}, FG.rand, now) : {error: 'Nur der Gastgeber.'}) : E.act(st, id, d, FG.rand, now);
+  if (r && r.error) { if (id === myId) flash(r.error); else try { c.send({t: 'err', m: r.error}); } catch {} }
+  broadcast();
+}
+setInterval(() => { if (isHost && st && E.tick(st, FG.rand, Date.now())) broadcast(); }, 500);
+
+/* ---------- Mitspieler ---------- */
+function join() {
+  const n = nameVal(); const c = $('codeIn').value.trim().toUpperCase(); if (!n || !window.Peer) return;
+  if (!/^[A-Z0-9]{5}$/.test(c)) { say('startMsg', 'Der Code hat 5 Zeichen.'); return; }
+  if (c[0] !== 'M') { location.href = FG.gameOf(c).page + '#' + c; return; }
+  code = c; isHost = false; showGame(); say('gameMsg', 'Verbinde …');
+  peer = new Peer(FG.PEER_OPTS);
+  peer.on('open', connectHost);
+  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000));
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { connected = false; say('gameMsg', everConnected ? 'Gastgeber gerade nicht erreichbar. Neuer Versuch …' : 'Kein offenes Dorf mit diesem Code. Neuer Versuch …'); retry(); }
+    else if (['network', 'server-error', 'socket-error'].includes(e.type)) say('gameMsg', 'Keine Verbindung zum Vermittlungsserver. Internet prüfen.');
+  });
+}
+function retry() { clearTimeout(retryT); retryT = setTimeout(connectHost, 4000); }
+function connectHost() {
+  if (hostConn) try { hostConn.close(); } catch {}
+  const c = peer.connect(PREFIX + code.toLowerCase(), {reliable: true}); hostConn = c;
+  clearTimeout(openT);
+  openT = setTimeout(() => { if (hostConn !== c || c.open) return; fails++; say('gameMsg', fails >= 2 ? 'Die Verbindung klappt in diesem Netz nicht. Tipp: WLAN aus- und mobile Daten einschalten (oder umgekehrt).' : 'Die Verbindung dauert lange. Neuer Versuch …'); try { c.close(); } catch {} retry(); }, 15000);
+  c.on('open', () => { clearTimeout(openT); fails = 0; connected = true; everConnected = true; say('gameMsg', ''); c.send({t: 'hello', id: myId, name: $('nameIn').value.trim().slice(0, 16)}); });
+  c.on('data', d => { if (!d) return; if (d.t === 'view') gotView(d.v); if (d.t === 'err') flash(d.m); });
+  c.on('error', () => { if (hostConn === c) { connected = false; retry(); } });
+  c.on('close', () => { if (hostConn !== c) return; connected = false; if (everConnected) say('gameMsg', 'Verbindung unterbrochen. Neuer Versuch …'); retry(); });
+}
+function send(d) {
+  if (isHost) { handle(myId, d); return; }
+  if (hostConn && connected) hostConn.send(d); else flash('Keine Verbindung zum Gastgeber.');
+}
+const hostCmd = a => send({t: 'host', a});
+
+/* ---------- Erzähler ---------- */
+function speak(t) {
+  if (!voice || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; u.rate = .95; u.pitch = .85;
+    const de = speechSynthesis.getVoices().find(x => /^de/i.test(x.lang)); if (de) u.voice = de; speechSynthesis.speak(u); } catch {}
+}
+function setVoice(on) { voice = on; FG.store.set('ww-voice', on); $('voiceBtn').textContent = on ? '🔊' : '🔇'; if (on) speak('Der Erzähler ist da.'); else try { speechSynthesis.cancel(); } catch {} }
+$('voiceBtn').onclick = () => setVoice(!voice);
+$('voiceBtn').textContent = voice ? '🔊' : '🔇';
+
+/* ---------- Darstellung ---------- */
+const P = id => v.players.find(p => p.id === id);
+const nm = id => { const p = P(id); return p ? p.name : '?'; };
+const roleTxt = r => r ? `${R[r].ic} ${R[r].name}` : '';
+function gotView(nv) {
+  v = nv; deadline = Date.now() + (v.left || 0);
+  const key = v.round + ':' + v.phase + ':' + v.night;
+  if (key !== lastPhaseKey) { lastPhaseKey = key; sel = []; witchPoison = null; onPhase(); }
+  render();
+}
+function onPhase() {
+  const me = v.me || {};
+  const lines = {
+    night: v.night === 1 ? 'Die erste Nacht bricht herein. Alle schliessen die Augen. Wer eine Aufgabe hat, erledigt sie jetzt still am Handy.' : 'Es wird wieder Nacht. Das Dorf schläft, die Werwölfe erwachen.',
+    witch: 'Die Hexe erwacht und betrachtet das Opfer dieser Nacht.',
+    dawn: 'Der Morgen graut. ' + (v.news || []).join(' '),
+    day: 'Das Dorf versammelt sich. Diskutiert, wer ein Werwolf sein könnte.',
+    vote: 'Die Zeit der Abstimmung ist gekommen.',
+    verdict: (v.news || []).join(' '), shot: (v.news || []).join(' '),
+    hunter: 'Der Jäger hebt ein letztes Mal sein Gewehr.',
+    end: (endTitle() || '') + '.'
+  };
+  if (lines[v.phase]) speak(lines[v.phase]);
+  if (v.phase === 'night' && navigator.vibrate) try { navigator.vibrate(60); } catch {}
+}
+function endTitle() { return { village: 'Das Dorf gewinnt', wolves: 'Die Werwölfe gewinnen', lovers: 'Das Liebespaar gewinnt', none: 'Niemand überlebt' }[v.winner]; }
+const isNight = () => ['night', 'witch'].includes(v.phase);
+const PH = {
+  lobby: ['Das Dorf versammelt sich', 'Warte auf alle Mitspieler.'],
+  night: ['🌙 Nacht', 'Das Dorf schläft.'], witch: ['🌙 Nacht', 'Die Nacht ist noch nicht vorbei.'],
+  dawn: ['🌅 Morgengrauen', 'Was geschah in der Nacht?'], day: ['☀️ Tag', 'Diskutiert: Wer ist ein Werwolf?'],
+  vote: ['⚖️ Abstimmung', 'Wen schickt das Dorf an den Galgen?'], verdict: ['⚖️ Urteil', ''], hunter: ['🏹 Der Jäger', 'Ein letzter Schuss.'], shot: ['🏹 Der Schuss', ''], end: ['Spielende', '']
+};
+function render() {
+  if (!v) return;
+  const me = v.me || {}, ph = v.phase;
+  document.body.className = ph === 'lobby' ? 'lobby' : (isNight() || ph === 'end' && v.winner === 'wolves') ? 'night' : ['dawn'].includes(ph) ? 'night' : 'day';
+  if (ph === 'end') document.body.className = v.winner === 'wolves' ? 'night' : 'day';
+  const t = PH[ph] || ['', ''];
+  $('phTitle').textContent = ph === 'night' || ph === 'witch' ? `🌙 Nacht ${v.night}` : ph === 'day' ? `☀️ Tag ${v.night}` : ph === 'end' ? endTitle() : t[0];
+  $('phSub').textContent = ph === 'end' ? `Runde ${v.round} ist vorbei.` : t[1] + (ph === 'night' && v.nightAll ? ` (${v.nightDone}/${v.nightAll} fertig)` : '');
+  // Nachrichten
+  const showNews = ['dawn', 'verdict', 'shot'].includes(ph);
+  $('newsBox').classList.toggle('hide', !showNews);
+  if (showNews) $('news').innerHTML = (v.news || []).map(n => `<div>${esc(n)}</div>`).join('');
+  $('skipNewsRow').classList.toggle('hide', !(showNews && isHost));
+  renderAct(); renderRole(); renderLobby(); renderBets(); renderChat(); renderEnd(); renderPlayers(); tickTimer();
+}
+function pickGrid(opts) {
+  // opts: {ids, chosen:[], disabled:id=>bool, label:id=>small, act}
+  return `<div class="picks">${opts.ids.map(id => { const p = P(id); const dis = opts.disabled && opts.disabled(id);
+    return `<button class="pk ${opts.chosen.includes(id) ? 'on' : ''} ${dis ? 'dead' : ''}" data-pk="${esc(id)}" ${dis ? 'disabled' : ''}>${esc(p.name)}${id === v.me.id ? ' (du)' : ''}${opts.label && opts.label(id) ? `<small>${esc(opts.label(id))}</small>` : ''}</button>`; }).join('')}</div>`;
+}
+const living = () => v.players.filter(p => p.alive).map(p => p.id);
+function renderAct() {
+  const box = $('actBox'), me = v.me || {}, ph = v.phase; let h = '';
+  if (ph === 'night' && me.task) {
+    const done = me.acted, act = me.act || {};
+    if (me.task === 'wolf') {
+      const pack = me.pack || {};
+      h = `<h3>🐺 Wen reisst das Rudel heute?</h3><p class="muted small" style="margin:0">Seid euch einig. Bei Uneinigkeit entscheidet der Zufall unter den meistgewählten.</p>` +
+        pickGrid({ids: living(), chosen: act.target ? [act.target] : [], disabled: id => (P(id).role === 'wolf'),
+          label: id => Object.entries(pack).filter(([w, t]) => t === id).map(([w]) => w === me.id ? 'du' : nm(w)).join(', ')});
+    } else if (me.task === 'seer') {
+      h = done ? `<h3>🔮 Deine Vision</h3><p>${esc(nm(act.target))} ist <b>${roleTxt((me.seen || []).slice(-1)[0].role)}</b>.</p><p class="muted small">Schliess die Augen und warte auf den Morgen.</p>`
+        : `<h3>🔮 In wessen Seele willst du blicken?</h3>` + pickGrid({ids: living(), chosen: [], disabled: id => id === me.id});
+    } else if (me.task === 'guard') {
+      h = `<h3>🛡️ Wen beschützt du heute Nacht?</h3><p class="muted small" style="margin:0">Nicht zweimal hintereinander denselben.</p>` +
+        pickGrid({ids: living(), chosen: act.target ? [act.target] : [], disabled: id => id === me.lastGuard});
+    } else if (me.task === 'cupid') {
+      const ch = done ? act.targets : sel;
+      h = `<h3>💘 Wen verliebst du?</h3><p class="muted small" style="margin:0">Wähle zwei Spieler, du darfst dich selbst wählen.</p>` +
+        pickGrid({ids: living(), chosen: ch, disabled: () => done}) +
+        (done ? `<p class="muted small">Die Pfeile sind abgeschossen.</p>` : `<div class="row" style="margin-top:10px"><button id="cupidGo" ${sel.length === 2 ? '' : 'disabled'}>Pfeile abschiessen</button></div>`);
+    } else {
+      h = `<h3>😴 Du schläfst</h3><p class="muted small" style="margin:0">Tippe trotzdem jemanden an, den du verdächtigst. So sieht niemand am Tisch, wer nachts eine Aufgabe hat.</p>` +
+        pickGrid({ids: living(), chosen: act.target ? [act.target] : [], disabled: id => id === me.id});
+    }
+    if (done && me.task !== 'seer' && me.task !== 'cupid') h += `<p class="muted small" style="margin:10px 0 0">Gewählt. Du kannst bis zum Morgen umentscheiden.</p>`;
+  } else if (ph === 'witch' && me.task === 'witch') {
+    const pt = me.potions || {};
+    h = `<h3>🧪 Die Hexe erwacht</h3><p>${me.victim ? `Die Werwölfe haben <b>${esc(nm(me.victim))}</b> angegriffen.` : 'Die Werwölfe haben heute niemanden angegriffen.'}</p>
+      <div class="chipsline"><span class="tag">Heiltrank: ${pt.heal ? 'voll' : 'leer'}</span><span class="tag">Gifttrank: ${pt.poison ? 'voll' : 'leer'}</span></div>` +
+      (pt.poison ? `<p class="muted small" style="margin:12px 0 0">Gift auf jemanden? (nochmals tippen zum Abwählen)</p>` + pickGrid({ids: living(), chosen: witchPoison ? [witchPoison] : [], disabled: id => id === me.id}) : '') +
+      `<div class="row" style="margin-top:12px">${pt.heal && me.victim ? `<button id="wHeal">Heilen${witchPoison ? ' + Gift' : ''}</button>` : ''}<button class="${witchPoison ? 'red' : 'alt'}" id="wDone">${witchPoison ? 'Nur Gift geben' : 'Nichts tun'}</button></div>`;
+  } else if (ph === 'witch' && me.alive) {
+    h = `<h3>😴 Die Nacht ist noch nicht vorbei</h3><p class="muted small" style="margin:0">Halte die Augen geschlossen.</p>`;
+  } else if (ph === 'vote') {
+    const votes = v.votes || {};
+    const cnt = {}; Object.values(votes).forEach(t => { const k = t === null ? '-' : t; cnt[k] = (cnt[k] || 0) + 1; });
+    h = `<h3>⚖️ Wer muss gehen?</h3>` + (me.canVote ? '' : `<p class="muted small" style="margin:0">${me.mute ? 'Als entlarvter Dorftrottel darfst du nicht mehr abstimmen.' : 'Du stimmst nicht mit ab.'}</p>`) +
+      pickGrid({ids: living(), chosen: me.vote ? [me.vote] : [], disabled: () => !me.canVote, label: id => { const who = Object.entries(votes).filter(([a, t]) => t === id).map(([a]) => nm(a)); return who.length ? who.join(', ') : ''; }}) +
+      (me.canVote ? `<div class="row" style="margin-top:10px"><button class="alt ${me.vote === null ? 'on' : ''}" id="voteNone">Niemanden${cnt['-'] ? ' (' + cnt['-'] + ')' : ''}</button></div>` : '');
+  } else if (ph === 'day') {
+    h = `<h3>☀️ Diskussion</h3><p class="muted small" style="margin:0">Redet miteinander${v.cfg.chat ? ' oder im Chat' : ''}. Danach wird abgestimmt.</p>` + (isHost ? `<div class="row" style="margin-top:10px"><button id="toVote">Jetzt abstimmen</button></div>` : '');
+  } else if (ph === 'hunter') {
+    h = me.task === 'hunter' ? `<h3>🏹 Dein letzter Schuss</h3><p class="muted small" style="margin:0">Wen nimmst du mit ins Grab?</p>` + pickGrid({ids: living(), chosen: [], disabled: () => false}) + `<div class="row" style="margin-top:10px"><button class="alt" id="noShot">Nicht schiessen</button></div>`
+      : `<h3>🏹 ${esc(nm(v.hunter))} war der Jäger</h3><p class="muted small" style="margin:0">Er zielt …</p>`;
+  }
+  box.innerHTML = h; box.classList.toggle('hide', !h);
+  box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => onPick(b.dataset.pk));
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+  on('cupidGo', () => send({t: 'night', targets: sel}));
+  on('wHeal', () => send({t: 'witch', heal: true, poison: witchPoison}));
+  on('wDone', () => send({t: 'witch', heal: false, poison: witchPoison}));
+  on('voteNone', () => send({t: 'vote', target: null}));
+  on('toVote', () => hostCmd({t: 'skip'}));
+  on('noShot', () => send({t: 'shoot', target: null}));
+}
+function onPick(id) {
+  const me = v.me, ph = v.phase;
+  if (ph === 'night') {
+    if (me.task === 'cupid') { sel = sel.includes(id) ? sel.filter(x => x !== id) : sel.concat(id).slice(-2); render(); return; }
+    send({t: 'night', target: id});
+  } else if (ph === 'witch') { witchPoison = witchPoison === id ? null : id; render(); }
+  else if (ph === 'vote') send({t: 'vote', target: id});
+  else if (ph === 'hunter') send({t: 'shoot', target: id});
+}
+function renderRole() {
+  const me = v.me || {}, box = $('roleBox');
+  if (!me.role) { box.classList.add('hide'); return; }
+  const r = R[me.role], extra = [];
+  if (!me.alive) extra.push('<span class="tag">💀 Du bist tot und darfst nur noch wetten</span>');
+  if (me.lover) extra.push(`<span class="tag">💘 Verliebt in ${esc(nm(me.lover))}</span>`);
+  if (me.role === 'wolf') { const pack = v.players.filter(p => p.role === 'wolf' && p.id !== me.id).map(p => p.name); extra.push(`<span class="tag">🐺 Rudel: ${pack.length ? esc(pack.join(', ')) : 'nur du'}</span>`); }
+  if (me.role === 'witch' && me.potions) extra.push(`<span class="tag">Heiltrank ${me.potions.heal ? '✓' : '✗'} · Gift ${me.potions.poison ? '✓' : '✗'}</span>`);
+  if (me.role === 'seer' && me.seen && me.seen.length) extra.push(...me.seen.map(s => `<span class="tag">${esc(nm(s.id))}: ${roleTxt(s.role)}</span>`));
+  if (me.mute) extra.push('<span class="tag">Entlarvt, keine Stimme mehr</span>');
+  box.innerHTML = `<div class="rolebox"><div class="rcard" id="rcard" style="--rbg:${RBG[me.role]}" aria-label="Rolle anzeigen"><div class="back"><i>🌕</i>Gedrückt halten</div><div class="front"><i>${r.ic}</i><b>${esc(r.name)}</b></div></div>
+    <div class="rinfo"><div class="t">Deine Rolle</div><p>Halte die Karte gedrückt, damit niemand mitliest.</p><p id="rtip" class="hide">${esc(r.tip)}</p><div class="chipsline hide" id="rext">${extra.join('')}</div></div></div>`;
+  box.classList.remove('hide');
+  const c = $('rcard'), show = s => { c.classList.toggle('show', s); $('rtip').classList.toggle('hide', !s); $('rext').classList.toggle('hide', !s); };
+  c.onpointerdown = e => { e.preventDefault(); show(true); };
+  c.onpointerup = c.onpointerleave = c.onpointercancel = () => show(false);
+  c.oncontextmenu = e => e.preventDefault();
+  c.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') show(!c.classList.contains('show')); };
+  c.tabIndex = 0;
+}
+function renderLobby() {
+  const box = $('lobbyBox'), ph = v.phase;
+  if (ph !== 'lobby' && !(ph === 'end' && isHost)) { box.classList.add('hide'); return; }
+  const here = v.players.filter(p => p.here).length;
+  const rc = Object.entries(v.roleCount).map(([r, n]) => `<span class="tag">${R[r].ic} ${n > 1 ? n + '× ' : ''}${esc(R[r].name)}</span>`).join('');
+  let h = `<h3>${ph === 'end' ? 'Nächste Runde' : 'Vor dem Spiel'}</h3><p class="muted small" style="margin:0 0 6px">${here} von mind. ${E.MIN} Spielern da${here < 6 ? ' (ab 6 macht es am meisten Spass)' : ''}. Rollen bei dieser Anzahl:</p><div class="rolesum">${rc}</div>`;
+  if (isHost) {
+    const ro = v.cfg.roles;
+    h += E.SPECIALS.map(r => `<label class="opt"><span class="l">${R[r].ic} ${esc(R[r].name)}</span><input type="checkbox" class="sw" data-role="${r}" ${ro[r] ? 'checked' : ''}></label>`).join('') +
+      `<label class="opt"><span class="l">💬 Chat (für Runden von daheim)</span><input type="checkbox" class="sw" id="cfgChat" ${v.cfg.chat ? 'checked' : ''}></label>
+       <div class="opt"><span class="l">⏱️ Diskussion</span><div class="seg">${[60, 120, 180, 300].map(s => `<button data-talk="${s}" class="${v.cfg.talk === s ? 'on' : ''}">${s / 60} Min</button>`).join('')}</div></div>
+       <div class="row" style="margin-top:12px"><button id="startBtn" ${here < E.MIN ? 'disabled' : ''}>${ph === 'end' ? 'Neue Runde starten' : 'Spiel starten'}</button></div>`;
+  } else h += `<p class="muted small" style="margin:0">Der Gastgeber startet das Spiel. Chat: ${v.cfg.chat ? 'an' : 'aus'}, Diskussion ${v.cfg.talk / 60} Min.</p>`;
+  box.innerHTML = h; box.classList.remove('hide');
+  box.querySelectorAll('[data-role]').forEach(i => i.onchange = () => hostCmd({t: 'cfg', cfg: {roles: {[i.dataset.role]: i.checked}}}));
+  box.querySelectorAll('[data-talk]').forEach(b => b.onclick = () => hostCmd({t: 'cfg', cfg: {talk: +b.dataset.talk}}));
+  const cc = $('cfgChat'); if (cc) cc.onchange = () => hostCmd({t: 'cfg', cfg: {chat: cc.checked}});
+  const sb = $('startBtn'); if (sb) sb.onclick = () => { if (v.phase === 'end') hostCmd({t: 'lobby'}); hostCmd({t: 'start'}); };
+}
+function renderBets() {
+  const box = $('betBox'), me = v.me || {}, ph = v.phase;
+  const open = (ph === 'day' || ph === 'vote') && me.role;
+  const recent = v.bets.slice().reverse().slice(0, 12);
+  if (!open && !(recent.length && v.round && ph !== 'lobby')) { box.classList.add('hide'); return; }
+  let h = `<h3>🎲 Wetten: Wer ist ein Werwolf?</h3><div class="row" style="justify-content:space-between"><span class="muted">Deine Chips</span><b style="color:var(--gold);font:700 22px/1 var(--round)">${fmt(me.chips)}</b></div>`;
+  if (open) {
+    const mine = new Set(v.bets.filter(b => b.by === me.id && b.res === undefined).map(b => b.target));
+    const ids = living().filter(id => id !== me.id && !(P(id).role === 'idiot' && P(id).mute) && !(me.role === 'wolf' && P(id).role === 'wolf'));
+    h += `<p class="muted small" style="margin:6px 0 0">Quote jetzt <b>${fx(me.odds)}×</b>. Ausbezahlt wird, sobald die Rolle aufgedeckt ist. Alle sehen, wer auf wen setzt.</p>
+      <div class="stakes">${E.STAKES.map(s => `<button data-stake="${s}" class="${s === stake ? 'on' : ''}">${s}</button>`).join('')}</div>` +
+      pickGrid({ids, chosen: [], disabled: id => mine.has(id) || me.chips < stake, label: id => mine.has(id) ? 'gesetzt' : ''}).replace(/data-pk=/g, 'data-bet=');
+    if (me.chips < 10) h += `<div class="row" style="margin-top:8px"><button class="alt" id="rebuyBtn">Neue Chips holen</button></div>`;
+  }
+  h += `<div class="feed">${recent.map(b => `<div>${esc(b.name)} → ${esc(b.tname)} · ${b.stake} zu ${fx(b.odds)}× ${b.res === undefined ? '<span class="muted">offen</span>' : b.res ? `<span class="plus">+${fmt(b.res)}</span>` : '<span class="minus">verloren</span>'}</div>`).join('')}</div>`;
+  box.innerHTML = h; box.classList.remove('hide');
+  box.querySelectorAll('[data-stake]').forEach(b => b.onclick = () => { stake = +b.dataset.stake; render(); });
+  box.querySelectorAll('[data-bet]').forEach(b => b.onclick = () => send({t: 'bet', target: b.dataset.bet, stake}));
+  const rb = $('rebuyBtn'); if (rb) rb.onclick = () => send({t: 'rebuy'});
+}
+function renderChat() {
+  const me = v.me || {}, ph = v.phase, panel = $('chatPanel');
+  if (!v.cfg.chat) { panel.classList.add('hide'); return; }
+  panel.classList.remove('hide');
+  let can = true, hd = 'Chat';
+  if (ph !== 'lobby' && ph !== 'end' && me.role) {
+    if (!me.alive) hd = '💀 Geisterchat (nur Tote lesen mit)';
+    else if (isNight()) { can = me.role === 'wolf'; hd = me.role === 'wolf' ? '🐺 Rudelchat (geheim)' : 'Chat (nachts still)'; }
+    else hd = 'Dorfplatz';
+  } else if (ph !== 'lobby' && ph !== 'end' && !me.role) can = false;
+  $('chatH').textContent = hd;
+  $('chatRow').classList.toggle('hide', !can);
+  const bx = $('chatBox'), atEnd = bx.scrollTop + bx.clientHeight >= bx.scrollHeight - 20;
+  if (v.chatN !== chatSeen || !bx.dataset.k || bx.dataset.k !== hd) {
+    bx.innerHTML = v.chat.map(m => `<div class="m ${m.ch}"><b>${esc(m.name)}${m.ch === 'wolf' ? ' 🐺' : m.ch === 'dead' ? ' 💀' : ''}:</b> ${esc(m.text)}</div>`).join('');
+    chatSeen = v.chatN; bx.dataset.k = hd; if (atEnd || true) bx.scrollTop = bx.scrollHeight;
+  }
+}
+function renderEnd() {
+  const box = $('endBox');
+  if (v.phase !== 'end') { box.classList.add('hide'); return; }
+  const me = P(v.me && v.me.id);
+  box.innerHTML = `<div class="wintitle">${me && me.playing ? (me.win ? '🏆 Du hast gewonnen!' : 'Du hast verloren.') : esc(endTitle())}</div>` +
+    `<div class="feed" style="max-height:none">${v.log.filter(l => l.k === 'death' || l.k === 'end').map(l => `<div>${esc(l.t)}</div>`).join('')}</div>` +
+    (isHost ? '' : `<p class="muted small" style="margin:10px 0 0">Der Gastgeber kann eine neue Runde starten.</p>`);
+  box.classList.remove('hide');
+}
+function renderPlayers() {
+  const me = v.me || {}, ph = v.phase;
+  $('plist').innerHTML = v.players.map(p => {
+    const role = p.role ? roleTxt(p.role) : '';
+    const s = [];
+    if (ph !== 'lobby') { if (!p.playing) s.push('schaut zu'); else if (!p.alive) s.push('💀 tot'); }
+    // Eigene Rolle, Rudel und Liebespaar nur auf der Rollenkarte (Nachbarn schauen mit)
+    if (role && (ph === 'end' || !p.alive || p.mute)) s.push(role);
+    if (p.lover && ph === 'end') s.push('💘');
+    if (ph === 'end' && p.playing) s.push(p.win ? '🏆 Sieger' : '');
+    if (!p.here) s.push('nicht verbunden');
+    if (p.wins) s.push(`${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'}`);
+    const kick = isHost && (ph === 'lobby' || ph === 'end') && p.id !== me.id && !p.here ? `<button class="x" data-kick="${esc(p.id)}">Entfernen</button>` : `<span class="c">${fmt(p.chips)}</span>`;
+    return `<div class="pl ${p.playing && !p.alive ? 'dead' : ''}"><span class="av">${p.playing && !p.alive ? '💀' : esc((p.name || '?')[0].toUpperCase())}</span><span><div class="n">${esc(p.name)}${p.id === me.id ? ' (du)' : ''}</div><div class="s">${s.filter(Boolean).join(' · ') || (ph === 'lobby' ? 'bereit' : 'lebt')}</div></span>${kick}</div>`;
+  }).join('');
+  document.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => hostCmd({t: 'kick', id: b.dataset.kick}));
+}
+function tickTimer() {
+  const el = $('timer');
+  if (!v || !v.left || v.phase === 'lobby' || v.phase === 'end') { el.classList.add('hide'); return; }
+  const s = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  el.textContent = `⏳ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  el.classList.toggle('warn', s <= 10); el.classList.remove('hide');
+}
+setInterval(tickTimer, 500);
+function flash(t) {
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
+  d.animate([{opacity: 0}, {opacity: 1, offset: .1}, {opacity: 1, offset: .85}, {opacity: 0}], {duration: 2600}).onfinish = () => d.remove();
+}
+
+/* ---------- Knöpfe ---------- */
+$('skipNews').onclick = () => hostCmd({t: 'skip'});
+const sendChat = () => { const t = $('chatIn').value.trim(); if (!t) return; send({t: 'chat', text: t}); $('chatIn').value = ''; };
+$('chatBtn').onclick = sendChat;
+$('chatIn').onkeydown = e => { if (e.key === 'Enter') sendChat(); };
+$('joinBtn').onclick = join;
+$('codeIn').onkeydown = e => { if (e.key === 'Enter') join(); };
+$('hostBtn').onclick = hostCreate;
+$('resumeBtn').onclick = hostResume;
+$('inviteBtn').onclick = () => FG.invite(code, $('inviteBtn'));
+$('leaveBtn').onclick = () => { try { peer && peer.destroy(); } catch {} location.href = FG.ROOT + 'index.html'; };
+addEventListener('beforeunload', e => { if (isHost && st && st.players.length > 1) { e.preventDefault(); e.returnValue = ''; } });
+
+const c0 = FG.codeFrom(location.hash) || FG.codeFrom(location.pathname);
+if (location.hash === '#host' && $('nameIn').value.trim() && window.Peer) { history.replaceState(null, '', location.pathname + location.search); hostCreate(); }
+else if (c0) { $('codeIn').value = c0; if ($('nameIn').value.trim()) join(); else say('startMsg', 'Gib deinen Namen ein und tippe auf Beitreten.'); }
+}
+</script>
+</body>
+</html>
