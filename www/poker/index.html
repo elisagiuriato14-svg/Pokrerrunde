@@ -84,6 +84,17 @@ body:has(#codeBox.hide) #leaveBtn{display:none}
 .host label{display:grid;gap:4px;font-size:13px;color:var(--label2)}
 .log{margin-top:14px;background:var(--bg2);border-radius:16px;padding:12px 16px;max-height:180px;overflow:auto;font-size:14px;color:var(--label2)}
 .log:empty{display:none}
+/* Dealerin */
+.dealer{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px auto -4px;max-width:560px}
+.dav{position:relative;flex:none;width:84px;height:84px;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,var(--gold-hi),var(--gold));box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--gold),0 8px 20px rgba(0,0,0,.3);display:grid;place-items:center;color:var(--on-gold);font:700 34px/1 var(--round)}
+.dav img{position:absolute;height:175%;left:50%;top:-10%;transform:translateX(-50%);max-width:none}
+.bubble{position:relative;background:var(--bg2);border-radius:18px;padding:9px 14px;box-shadow:var(--shadow);min-width:0;flex:0 1 auto}
+.bubble::before{content:"";position:absolute;left:-6px;top:50%;width:14px;height:14px;background:var(--bg2);transform:translateY(-50%) rotate(45deg);border-radius:2px}
+.bubble .who{font-size:13px;color:var(--label2)}
+.bubble .who b{color:var(--label);font-weight:600}
+#dealerSay{position:relative;font-weight:600;font-size:16px;line-height:1.3}
+#status{display:none}
+@media(prefers-reduced-motion:no-preference){#dealerSay.pop{animation:say .35s ease}@keyframes say{from{opacity:0;transform:translateY(4px)}}}
 .hide{display:none!important}
 @media(max-width:700px){.start{grid-template-columns:1fr}.table{width:min(100%,calc(62vh*3/4));aspect-ratio:3/4;margin-top:16px}.felt{inset:6% 9%;border-radius:46%/40%}.seat{width:84px}.seat .nm,.seat .ch{font-size:13px}.me{grid-template-columns:1fr}.board{--w:38px}}
 @media(prefers-reduced-motion:no-preference){.seat.turn .plate{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--gold) 20%,transparent),0 4px 14px rgba(0,0,0,.25)}}}
@@ -109,6 +120,7 @@ body:has(#codeBox.hide) #leaveBtn{display:none}
   </section>
 
   <section id="gameView" class="hide">
+    <div class="dealer" aria-live="polite"><div class="dav" aria-hidden="true">L<img src="https://cms-toolkit-artifacts.artlist.io/content/-t-e-x-t_-t-o_-i-m-a-g-e-v1/media__10/image-30891cbb-ee1c-4398-8e70-047f473c11da.png?Expires=2112011845&amp;Key-Pair-Id=K2ZDLYDZI2R1DF&amp;Signature=gL7A-wrvF-4BD2VOOCI2qs3SV-QROListSh8nbXAdEALk9HdJsNPsQ-SIwYggBGSXXRYsKDnYHvwFbz~pgd7ux8pAMj12agbT~rYyh682owPmSUPUYSQPotG5UnZ~HVAkKWFc0oirv0wiAyw33QsfxaEeGMPIgL0f~ydWSVgBVHarfTNmMNuiOH-qOy8oUMqy-hRaq7XQJ3sUuydNwBIIAs2R5lD94Jl8pIc51qMNmqYz5LP-rvH39GRreAOqgZlDQQ3eWXmO2t1qUqpZ2~9~z~YVyHKPwtDXH05tacccsCzV8cWYuNhgIw-lqIIeuS0U6OoWDpiBAu5xHEHDbXO9g__" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></div><div class="bubble"><div class="who"><b>Lina</b> · Dealerin</div><div id="dealerSay"></div></div></div>
     <div class="table" id="table">
       <div class="felt"></div>
       <div class="center"><div class="board" id="board"></div><div class="pot" id="pot"></div><div id="status" class="small"></div></div>
@@ -364,6 +376,10 @@ function render() {
   const tp = st.seats[st.turn];
   $('status').textContent = st.phase === 'lobby' ? (isHost ? 'Wenn alle da sind: Spiel starten.' : 'Der Geber startet das Spiel, sobald alle da sind.')
     : st.phase === 'done' ? (st.paused ? 'Pause' : 'Nächste Hand gleich …') : tp ? (tp.id === myId ? 'Du bist am Zug' : tp.name + ' ist am Zug') : '';
+  const won = st.phase === 'done' ? st.seats.filter(p => p.won > 0) : [];
+  const said = won.length ? won.map(p => (p.id === myId ? 'Du gewinnst' : p.name + ' gewinnt') + ' ' + p.won.toLocaleString('de-CH') + (p.hand ? ' mit ' + p.hand : '')).join(', ') + '!'
+    : st.phase === 'lobby' ? 'Willkommen am Tisch! ' + $('status').textContent : $('status').textContent;
+  if ($('dealerSay').textContent !== said) { const d = $('dealerSay'); d.textContent = said; d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); }
   const hostHere = isHost || connected;
   if (!isHost && !hostHere && st.phase !== 'lobby') say('gameMsg', 'Keine Verbindung zum Geber. Das Spiel geht weiter, sobald die Verbindung wieder steht.');
 
