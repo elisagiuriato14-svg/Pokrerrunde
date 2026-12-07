@@ -8,7 +8,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
-<link rel="stylesheet" href="../ui.css?v=1796700001">
+<link rel="stylesheet" href="../ui.css?v=1796700002">
 <style>
 /* Werwolf: düsteres Dorf bei Nacht, heller Tag. Knöpfe und Listen im App-Stil, Farben je nach Tageszeit. */
 body{min-height:100dvh;overflow-x:clip;transition:background-color .8s,color .8s}
@@ -162,9 +162,9 @@ body.day .sky .far{fill:#9fb98a}body.day .sky .near{fill:#5f7d4d}body.day .sky .
   </section>
 </div>
 <script src="../peerjs.min.js"></script>
-<script src="../turn-config.js?v=1796700001"></script>
-<script src="../common.js?v=1796700001"></script>
-<script src="engine.js?v=1796700001"></script>
+<script src="../turn-config.js?v=1796700002"></script>
+<script src="../common.js?v=1796700002"></script>
+<script src="engine.js?v=1796700002"></script>
 <script>
 {
 const E = window.WerwolfEngine, R = E.ROLES;
@@ -175,7 +175,7 @@ const fmt = n => Number(n || 0).toLocaleString('de-CH');
 const fx = n => String(n).replace('.', ',');
 const PREFIX = 'pokerrunde-fs-';
 const RBG = { wolf: 'radial-gradient(circle at 50% 30%,#7a1f1f,#2b0707)', villager: 'radial-gradient(circle at 50% 30%,#6b5a2e,#2a2210)', seer: 'radial-gradient(circle at 50% 30%,#5b3c9e,#1d1140)', witch: 'radial-gradient(circle at 50% 30%,#2f7a4b,#0b2a17)',
-  hunter: 'radial-gradient(circle at 50% 30%,#7a5a2a,#2a1a07)', cupid: 'radial-gradient(circle at 50% 30%,#b4436d,#3d0b1f)', guard: 'radial-gradient(circle at 50% 30%,#2f5d8f,#0b1d33)', idiot: 'radial-gradient(circle at 50% 30%,#b07b1c,#3a2404)' };
+  hunter: 'radial-gradient(circle at 50% 30%,#7a5a2a,#2a1a07)', girl: 'radial-gradient(circle at 50% 30%,#3f8a8f,#0b2a2d)', cupid: 'radial-gradient(circle at 50% 30%,#b4436d,#3d0b1f)', guard: 'radial-gradient(circle at 50% 30%,#2f5d8f,#0b1d33)', idiot: 'radial-gradient(circle at 50% 30%,#b07b1c,#3a2404)' };
 
 let myId = FG.store.get('poker-id');
 if (!myId) { myId = Array.from({length: 16}, () => Math.floor(FG.rand() * 36).toString(36)).join(''); FG.store.set('poker-id', myId); }
@@ -360,6 +360,10 @@ function renderAct() {
     } else if (me.task === 'guard') {
       h = `<h3>🛡️ Wen beschützt du heute Nacht?</h3><p class="muted small" style="margin:0">Nicht zweimal hintereinander denselben.</p>` +
         pickGrid({ids: living(), chosen: act.target ? [act.target] : [], disabled: id => id === me.lastGuard});
+    } else if (me.task === 'girl') {
+      h = `<h3>👀 Willst du blinzeln?</h3><p class="muted small" style="margin:0">Wenn du blinzelst, siehst du vielleicht einen Werwolf. Aber in 1 von 4 Fällen erwischen sie dich, und du stirbst.</p>
+        <div class="row" style="margin-top:12px"><button class="${act.peek ? '' : 'alt'}" id="gPeek">Blinzeln</button><button class="${done && !act.peek ? '' : 'alt'}" id="gSleep">Augen zu</button></div>` +
+        (done ? `<p class="muted small" style="margin:10px 0 0">${act.peek ? 'Du blinzelst. Am Morgen weisst du mehr.' : 'Du schläfst tief.'} Du kannst bis zum Morgen umentscheiden.</p>` : '');
     } else if (me.task === 'cupid') {
       const ch = done ? act.targets : sel;
       h = `<h3>💘 Wen verliebst du?</h3><p class="muted small" style="margin:0">Wähle zwei Spieler, du darfst dich selbst wählen.</p>` +
@@ -369,7 +373,7 @@ function renderAct() {
       h = `<h3>😴 Du schläfst</h3><p class="muted small" style="margin:0">Tippe trotzdem jemanden an, den du verdächtigst. So sieht niemand am Tisch, wer nachts eine Aufgabe hat.</p>` +
         pickGrid({ids: living(), chosen: act.target ? [act.target] : [], disabled: id => id === me.id});
     }
-    if (done && me.task !== 'seer' && me.task !== 'cupid') h += `<p class="muted small" style="margin:10px 0 0">Gewählt. Du kannst bis zum Morgen umentscheiden.</p>`;
+    if (done && !['seer', 'cupid', 'girl'].includes(me.task)) h += `<p class="muted small" style="margin:10px 0 0">Gewählt. Du kannst bis zum Morgen umentscheiden.</p>`;
   } else if (ph === 'witch' && me.task === 'witch') {
     const pt = me.potions || {};
     h = `<h3>🧪 Die Hexe erwacht</h3><p>${me.victim ? `Die Werwölfe haben <b>${esc(nm(me.victim))}</b> angegriffen.` : 'Die Werwölfe haben heute niemanden angegriffen.'}</p>
@@ -394,6 +398,8 @@ function renderAct() {
   box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => onPick(b.dataset.pk));
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   on('cupidGo', () => send({t: 'night', targets: sel}));
+  on('gPeek', () => send({t: 'night', peek: true}));
+  on('gSleep', () => send({t: 'night', peek: false}));
   on('wHeal', () => send({t: 'witch', heal: true, poison: witchPoison}));
   on('wDone', () => send({t: 'witch', heal: false, poison: witchPoison}));
   on('voteNone', () => send({t: 'vote', target: null}));
@@ -418,6 +424,7 @@ function renderRole() {
   if (me.role === 'wolf') { const pack = v.players.filter(p => p.role === 'wolf' && p.id !== me.id).map(p => p.name); extra.push(`<span class="tag">🐺 Rudel: ${pack.length ? esc(pack.join(', ')) : 'nur du'}</span>`); }
   if (me.role === 'witch' && me.potions) extra.push(`<span class="tag">Heiltrank ${me.potions.heal ? '✓' : '✗'} · Gift ${me.potions.poison ? '✓' : '✗'}</span>`);
   if (me.role === 'seer' && me.seen && me.seen.length) extra.push(...me.seen.map(s => `<span class="tag">${esc(nm(s.id))}: ${roleTxt(s.role)}</span>`));
+  if (me.role === 'girl') extra.push(...(me.seen || []).map(s => `<span class="tag">👀 Nacht ${s.night}: ${esc(nm(s.id))} ist ein Werwolf</span>`), me.seen && me.seen.length ? '' : '<span class="tag">👀 Noch keinen Wolf gesehen</span>');
   if (me.mute) extra.push('<span class="tag">Entlarvt, keine Stimme mehr</span>');
   box.innerHTML = `<div class="rolebox"><div class="rcard" id="rcard" style="--rbg:${RBG[me.role]}" aria-label="Rolle anzeigen"><div class="back"><i>🌕</i>Gedrückt halten</div><div class="front"><i>${r.ic}</i><b>${esc(r.name)}</b></div></div>
     <div class="rinfo"><div class="t">Deine Rolle</div><p>Halte die Karte gedrückt, damit niemand mitliest.</p><p id="rtip" class="hide">${esc(r.tip)}</p><div class="chipsline hide" id="rext">${extra.join('')}</div></div></div>`;
@@ -449,20 +456,25 @@ function renderLobby() {
   const sb = $('startBtn'); if (sb) sb.onclick = () => { if (v.phase === 'end') hostCmd({t: 'lobby'}); hostCmd({t: 'start'}); };
 }
 function renderBets() {
-  const box = $('betBox'), me = v.me || {}, ph = v.phase;
+  const box = $('betBox'), me = v.me || {}, ph = v.phase, end = ph === 'end';
   const open = (ph === 'day' || ph === 'vote') && me.role;
-  const recent = v.bets.slice().reverse().slice(0, 12);
-  if (!open && !(recent.length && v.round && ph !== 'lobby')) { box.classList.add('hide'); return; }
-  let h = `<h3>🎲 Wetten: Wer ist ein Werwolf?</h3><div class="row" style="justify-content:space-between"><span class="muted">Deine Chips</span><b style="color:var(--gold);font:700 22px/1 var(--round)">${fmt(me.chips)}</b></div>`;
+  if (!open && !(v.bets.length && v.round && ph !== 'lobby') && !(v.betCount && v.round)) { box.classList.add('hide'); return; }
+  const girl = me.betKind === 'girl';
+  const what = b => b.kind === 'girl' ? 'Blinzelmädchen' : 'Werwolf';
+  const res = b => b.res === undefined ? '<span class="muted">offen</span>' : b.res ? `<span class="plus">+${fmt(b.res)}</span>` : '<span class="minus">verloren</span>';
+  let h = `<h3>🎲 ${end ? 'Abrechnung der Wetten' : girl ? 'Wolfswette: Wer ist das Blinzelmädchen?' : 'Wetten: Wer ist ein Werwolf?'}</h3><div class="row" style="justify-content:space-between"><span class="muted">Deine Chips</span><b style="color:var(--gold);font:700 22px/1 var(--round)">${fmt(me.chips)}</b></div>`;
   if (open) {
-    const mine = new Set(v.bets.filter(b => b.by === me.id && b.res === undefined).map(b => b.target));
-    const ids = living().filter(id => id !== me.id && !(P(id).role === 'idiot' && P(id).mute) && !(me.role === 'wolf' && P(id).role === 'wolf'));
-    h += `<p class="muted small" style="margin:6px 0 0">Quote jetzt <b>${fx(me.odds)}×</b>. Ausbezahlt wird, sobald die Rolle aufgedeckt ist. Alle sehen, wer auf wen setzt.</p>
+    const mine = new Set(v.bets.filter(b => b.by === me.id).map(b => b.target));
+    const ids = living().filter(id => id !== me.id && !(P(id).role === 'idiot' && P(id).mute) && !(girl && P(id).role === 'wolf'));
+    if (!me.odds) h += `<p class="muted small" style="margin:6px 0 0">${girl ? 'Das Blinzelmädchen ist nicht (mehr) im Dorf. Keine Wette möglich.' : 'Keine Wette möglich.'}</p>`;
+    else h += `<p class="muted small" style="margin:6px 0 0">Quote jetzt <b>${fx(me.odds)}×</b>. Ausbezahlt wird am Spielende. Deine Wetten sieht bis dahin niemand.</p>
       <div class="stakes">${E.STAKES.map(s => `<button data-stake="${s}" class="${s === stake ? 'on' : ''}">${s}</button>`).join('')}</div>` +
       pickGrid({ids, chosen: [], disabled: id => mine.has(id) || me.chips < stake, label: id => mine.has(id) ? 'gesetzt' : ''}).replace(/data-pk=/g, 'data-bet=');
     if (me.chips < 10) h += `<div class="row" style="margin-top:8px"><button class="alt" id="rebuyBtn">Neue Chips holen</button></div>`;
   }
-  h += `<div class="feed">${recent.map(b => `<div>${esc(b.name)} → ${esc(b.tname)} · ${b.stake} zu ${fx(b.odds)}× ${b.res === undefined ? '<span class="muted">offen</span>' : b.res ? `<span class="plus">+${fmt(b.res)}</span>` : '<span class="minus">verloren</span>'}</div>`).join('')}</div>`;
+  const list = v.bets.slice().reverse();
+  h += `<div class="feed">${list.map(b => `<div>${end ? esc(b.name) + ': ' : 'Du: '}${esc(b.tname)} ist ${what(b)} · ${b.stake} zu ${fx(b.odds)}× ${res(b)}</div>`).join('')}` +
+    (!end && v.betters && v.betters.length ? `<div class="muted small">Gesetzt haben: ${esc(v.betters.join(', '))} (geheim bis Spielende)</div>` : '') + `</div>`;
   box.innerHTML = h; box.classList.remove('hide');
   box.querySelectorAll('[data-stake]').forEach(b => b.onclick = () => { stake = +b.dataset.stake; render(); });
   box.querySelectorAll('[data-bet]').forEach(b => b.onclick = () => send({t: 'bet', target: b.dataset.bet, stake}));
@@ -491,7 +503,9 @@ function renderEnd() {
   if (v.phase !== 'end') { box.classList.add('hide'); return; }
   const me = P(v.me && v.me.id);
   box.innerHTML = `<div class="wintitle">${me && me.playing ? (me.win ? '🏆 Du hast gewonnen!' : 'Du hast verloren.') : esc(endTitle())}</div>` +
-    `<div class="feed" style="max-height:none">${v.log.filter(l => l.k === 'death' || l.k === 'end').map(l => `<div>${esc(l.t)}</div>`).join('')}</div>` +
+    `<h3 style="margin-top:4px">Punkte</h3><div class="feed" style="max-height:none;margin-bottom:12px">${v.players.filter(p => p.playing || p.pts).slice().sort((a, b) => b.pts - a.pts).map((p, i) => `<div>${i + 1}. <b>${esc(p.name)}</b> · ${p.pts} Punkte${p.playing ? ` <span class="${p.ptsLast >= 0 ? 'plus' : 'minus'}">(${p.ptsLast >= 0 ? '+' : ''}${p.ptsLast})</span>` : ''}</div>`).join('')}</div>
+     <p class="muted small" style="margin:0 0 10px">Sieg +${E.PTS.win}, Niederlage ${E.PTS.lose}, überlebt +${E.PTS.alive}.</p>` +
+    `<h3>So lief die Runde</h3><div class="feed" style="max-height:none">${v.log.filter(l => l.k === 'death' || l.k === 'end').map(l => `<div>${esc(l.t)}</div>`).join('')}</div>` +
     (isHost ? '' : `<p class="muted small" style="margin:10px 0 0">Der Gastgeber kann eine neue Runde starten.</p>`);
   box.classList.remove('hide');
 }
@@ -506,7 +520,7 @@ function renderPlayers() {
     if (p.lover && ph === 'end') s.push('💘');
     if (ph === 'end' && p.playing) s.push(p.win ? '🏆 Sieger' : '');
     if (!p.here) s.push('nicht verbunden');
-    if (p.wins) s.push(`${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'}`);
+    if (p.pts || p.wins) s.push(`${p.pts} Punkte`);
     const kick = isHost && (ph === 'lobby' || ph === 'end') && p.id !== me.id && !p.here ? `<button class="x" data-kick="${esc(p.id)}">Entfernen</button>` : `<span class="c">${fmt(p.chips)}</span>`;
     return `<div class="pl ${p.playing && !p.alive ? 'dead' : ''}"><span class="av">${p.playing && !p.alive ? '💀' : esc((p.name || '?')[0].toUpperCase())}</span><span><div class="n">${esc(p.name)}${p.id === me.id ? ' (du)' : ''}</div><div class="s">${s.filter(Boolean).join(' · ') || (ph === 'lobby' ? 'bereit' : 'lebt')}</div></span>${kick}</div>`;
   }).join('');
