@@ -146,7 +146,8 @@ let peer = null, conns = new Map(), present = new Map(), hostConn = null, connec
 
 $('fan').innerHTML = ['As','Kh','Qd','Jc','Ts'].map(c => card(c)).join('');
 $('nameIn').value = store.get('poker-name') || '';
-const h0 = location.hash.slice(1).toUpperCase(); if (/^[A-Z0-9]{5}$/.test(h0)) $('codeIn').value = h0;
+const fromHash = () => { const h = location.hash.slice(1).toUpperCase(); if (!code && /^[A-Z0-9]{5}$/.test(h)) $('codeIn').value = h; };
+fromHash(); addEventListener('hashchange', fromHash);
 if (!window.Peer) say('startMsg', 'Die Verbindungsbibliothek fehlt. Liegt peerjs.min.js neben index.html?');
 else say('startMsg', 'Bereit. Eröffne einen Tisch oder tritt mit einem Code bei.');
 const last = store.get('poker-host');
