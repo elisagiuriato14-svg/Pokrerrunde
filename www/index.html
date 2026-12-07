@@ -4,84 +4,205 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pokerrunde – Spiele mit Freunden</title>
-<meta name="theme-color" content="#14100c">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-180.png">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui.css">
 <style>
-/* VOICE: Spielabend unter Freunden, warm und klassisch.
-   IDEA: ein Spieltisch mit mehreren Plätzen – jedes Spiel ist eine Karte auf dem Filz.
-   PICTURE: grosse Spielkarten-Kacheln, je ein Motiv pro Spiel.
-   COLOUR and TYPE: Nussholz-Dunkel, Filzgrün, Messinggold; Playfair für Titel, Barlow für Text.
-   LAYOUT: Name oben, Code-Eingabe, darunter die Spiel-Kacheln. */
-:root{color-scheme:dark;--bg:#14100c;--wood:#3b2414;--felt:#0f6b3a;--felt2:#0a4d29;--gold:#d8b25a;--ink:#f3ecdd;--mut:#b9ad95;--red:#c8202f}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(circle at 50% 0,#2a1d12,var(--bg) 70%);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
-.wrap{max-width:980px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(4vw,14px) calc(40px + env(safe-area-inset-bottom))}
-h1,h2{font-family:"Playfair Display",Georgia,serif;margin:0;line-height:1.05}
-h1{font-size:clamp(34px,6vw,52px);color:var(--gold)}
-.sub{color:var(--mut);margin:6px 0 22px}
-input,button{font:inherit;font-size:16px;min-height:48px;border-radius:12px}
-input{padding:0 14px;border:1px solid #6b5537;background:#1d160f;color:var(--ink);width:100%}
-button{padding:0 18px;border:1px solid #0006;background:linear-gradient(#e7c873,#b88d35);color:#24170a;font-weight:700;cursor:pointer}
-button.alt{background:#2b2118;color:var(--ink);border-color:#6b5537}
-button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.box{background:#1b140ecc;border:1px solid #5b4630;border-radius:18px;padding:18px;display:grid;gap:12px;margin-bottom:22px}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row>input{flex:1 1 180px;width:auto}
-.lab{font-size:14px;color:var(--mut)}
-.msg{min-height:22px;color:#ffd98a;font-weight:600}
-.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.game{border-radius:20px;overflow:hidden;border:1px solid #5b4630;background:#1b140e;display:grid}
-.art{height:150px;display:grid;place-items:center;position:relative;background:radial-gradient(ellipse at 50% 40%,#17914f,var(--felt) 50%,var(--felt2));border-bottom:6px solid var(--wood)}
-.art.wett{background:radial-gradient(ellipse at 50% 40%,#2c5aa0,#173a73 55%,#0e2550)}
-.game .txt{padding:14px 16px 16px;display:grid;gap:8px}
-.game h2{font-size:28px}
-.game p{margin:0;color:var(--mut)}
-.card{width:58px;height:82px;border-radius:7px;background:#fbf8f1;color:#151515;display:grid;place-items:center;font:700 28px/1 Barlow;box-shadow:0 6px 14px #0008;position:absolute}
-.soon{opacity:.55}
-.tag{font-size:13px;color:var(--gold);font-weight:700}
+/* Startseite: iOS-Aufbau mit Tab-Leiste (Spiele, Beitreten, Profil). */
+body{min-height:100dvh}
+.page{max-width:680px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:22px 4px 4px}
+.top .sub{margin:4px 4px 18px;color:var(--label2);font-size:15px}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;color:var(--on-gold);background:linear-gradient(145deg,var(--gold-hi),var(--gold));border:0;flex:none}
+.avatar.big{width:84px;height:84px;font-size:36px}
+/* Spielkarten */
+.games{display:grid;gap:18px}
+.game{background:var(--bg2);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.art{height:168px;position:relative;display:grid;place-items:center;overflow:hidden}
+.art.poker{background:radial-gradient(120% 90% at 50% 30%,#1f9a5a,#0d6136 60%,#08421f)}
+.art.wett{background:radial-gradient(120% 90% at 50% 30%,#3a6fd0,#1b3f86 60%,#0f2554)}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.18))}
+.pc{position:absolute;width:64px;height:90px;border-radius:9px;background:#fff;color:#111;display:grid;place-items:center;font:700 30px/1 var(--round);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.chip{position:absolute;width:44px;height:44px;border-radius:50%;background:repeating-conic-gradient(#e3b341 0 30deg,#fff4d6 0 60deg);box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.chip::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#c9971f;border:2px dashed #fff3}
+.odds{font:800 58px/1 var(--round);color:#fff;letter-spacing:-.02em;text-shadow:0 6px 18px rgba(0,0,0,.35)}
+.odds small{font-size:32px;color:#f0c95f}
+.vs{position:absolute;bottom:16px;display:flex;gap:8px}
+.vs span{background:rgba(255,255,255,.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font-size:13px;font-weight:600;border-radius:99px;padding:4px 10px}
+.gbody{display:flex;align-items:center;gap:12px;padding:14px 16px 16px}
+.gbody .t{flex:1}
+.gbody h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.gbody p{margin:2px 0 0;color:var(--label2);font-size:15px;line-height:1.3}
+.gmeta{color:var(--gold);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+/* Beitreten */
+.code{width:100%;min-height:72px;border:0;border-radius:16px;background:var(--bg2);text-align:center;font:700 34px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.35em;text-transform:uppercase;padding:0 0 0 .35em}
+.code::placeholder{color:var(--label3);letter-spacing:.35em}
+.join-btn{width:100%;margin-top:14px}
+.msg{min-height:20px;margin:10px 4px 0;color:var(--red);font-size:15px;text-align:center}
+.steps{counter-reset:s}
+.steps .cell{align-items:flex-start}
+.steps .cell::after{counter-increment:s;content:counter(s);order:-1;flex:none;width:24px;height:24px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--label2)}
+/* Profil */
+.prof{display:grid;justify-items:center;gap:8px;margin:10px 0 6px}
+.prof .nm{font-size:22px;font-weight:700}
+.cell .ic{width:29px;height:29px;border-radius:7px;display:grid;place-items:center;color:#fff;flex:none}
+.cell .ic svg{width:17px;height:17px}
+/* Tab-Leiste */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.tabbar .in{display:flex;width:100%;max-width:520px}
+.tab{flex:1;display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--label2);font-size:10.5px;font-weight:500;padding:2px 0;min-height:48px}
+.tab svg{width:26px;height:26px}
+.tab[aria-selected=true]{color:var(--gold)}
+/* Namens-Blatt */
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:560px;margin:0 auto;background:var(--bg);border-radius:14px 14px 0 0;padding:8px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.sheet.on{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--label3);margin:0 auto 14px}
+.sheet h3{margin:0 0 4px;font-size:20px;text-align:center}
+.sheet p{margin:0 0 16px;text-align:center;color:var(--label2);font-size:15px}
+.view{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.view{animation:none}.sheet,.scrim{transition:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Pokerrunde</h1>
-  <p class="sub">Spiele mit Freunden. Jeder am eigenen Handy, nur mit Spielchips.</p>
+<main class="page">
+  <!-- Spiele -->
+  <section class="view" id="v-games">
+    <div class="top"><h1 class="large-title">Spiele</h1><button class="avatar" id="avBtn" aria-label="Profil">?</button></div>
+    <p class="sub" style="margin:4px 4px 18px;color:var(--label2);font-size:15px">Eröffne eine Runde und lade Freunde ein. Gespielt wird nur mit Spielchips.</p>
+    <div class="games">
+      <article class="game">
+        <div class="art poker" aria-hidden="true">
+          <div class="pc" style="transform:translateX(-30px) rotate(-11deg)">A♠</div>
+          <div class="pc" style="color:#e0262f;transform:translateX(30px) rotate(9deg)">K♥</div>
+          <div class="chip" style="left:calc(50% + 62px);top:96px"></div>
+        </div>
+        <div class="gbody"><div class="t"><div class="gmeta">2–8 Spieler</div><h2>Poker</h2><p>Texas Hold'em. Bluffen, setzen, alles riskieren.</p></div><button class="btn pill" data-new="P">Eröffnen</button></div>
+      </article>
+      <article class="game">
+        <div class="art wett" aria-hidden="true">
+          <div class="odds">2,4<small>×</small></div>
+          <div class="vs"><span>Lea</span><span>vs</span><span>Noah</span></div>
+        </div>
+        <div class="gbody"><div class="t"><div class="gmeta">3–8 Spieler</div><h2>Wettbüro</h2><p>Zwei duellieren sich am Handy, alle anderen wetten.</p></div><button class="btn pill" data-new="W">Eröffnen</button></div>
+      </article>
+    </div>
+  </section>
 
-  <div class="box">
-    <label class="lab" for="nameIn">Dein Name</label>
-    <input id="nameIn" maxlength="16" placeholder="z. B. Carlo" autocomplete="nickname">
-    <label class="lab" for="codeIn">Einladung bekommen? Code eingeben:</label>
-    <div class="row"><input id="codeIn" maxlength="5" placeholder="Code" autocapitalize="characters" style="text-transform:uppercase"><button id="joinBtn">Beitreten</button></div>
-    <div class="msg" id="msg"></div>
-  </div>
+  <!-- Beitreten -->
+  <section class="view hide" id="v-join">
+    <div class="top"><h1 class="large-title">Beitreten</h1></div>
+    <p class="sub" style="margin:4px 4px 22px;color:var(--label2);font-size:15px">Gib den Code ein, den du von deinen Freunden bekommen hast.</p>
+    <input class="code" id="codeIn" maxlength="5" placeholder="ABCDE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code">
+    <button class="btn join-btn" id="joinBtn">Beitreten</button>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="section-h">So funktioniert's</div>
+    <div class="group steps">
+      <div class="cell">Ein Freund eröffnet ein Spiel und tippt auf „Freunde einladen“.</div>
+      <div class="cell">Du öffnest seinen Link oder gibst hier den 5-stelligen Code ein.</div>
+      <div class="cell">Fertig. Ein Konto brauchst du nicht.</div>
+    </div>
+  </section>
 
-  <div class="games">
-    <article class="game">
-      <div class="art" aria-hidden="true"><div class="card" style="transform:translateX(-24px) rotate(-10deg)">A♠</div><div class="card" style="color:var(--red);transform:translateX(24px) rotate(10deg)">K♥</div></div>
-      <div class="txt"><span class="tag">2–8 Spieler</span><h2>Poker</h2><p>Texas Hold'em am grünen Tisch. Bluffen, setzen, alles riskieren.</p><button data-new="P">Tisch eröffnen</button></div>
-    </article>
-    <article class="game">
-      <div class="art wett" aria-hidden="true"><div style="font:900 64px/1 'Playfair Display',serif;color:var(--gold);text-shadow:0 4px 12px #0009">2.4×</div></div>
-      <div class="txt"><span class="tag">3–8 Spieler</span><h2>Wettbüro</h2><p>Zwei Freunde duellieren sich 10 Sekunden auf dem Handy. Alle anderen wetten, wer gewinnt.</p><button data-new="W">Runde eröffnen</button></div>
-    </article>
-  </div>
+  <!-- Profil -->
+  <section class="view hide" id="v-prof">
+    <div class="top"><h1 class="large-title">Profil</h1></div>
+    <div class="prof"><div class="avatar big" id="avBig">?</div><div class="nm" id="nmShow">Kein Name</div></div>
+    <div class="section-h">Name</div>
+    <div class="group"><label class="cell"><input id="nameIn" maxlength="16" placeholder="Dein Name am Tisch" autocomplete="nickname"></label></div>
+    <div class="section-f">So sehen dich deine Freunde im Spiel.</div>
+    <div class="section-h">Statistik</div>
+    <div class="group">
+      <div class="cell"><span class="ic" style="background:#ff9f0a"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg></span>Runden eröffnet<span class="v" id="stH">0</span></div>
+      <div class="cell"><span class="ic" style="background:#30b0c7"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 17l5-5-5-5v3H3v4h7zm9-14h-8v2h8v14h-8v2h8a2 2 0 002-2V5a2 2 0 00-2-2z"/></svg></span>Runden beigetreten<span class="v" id="stJ">0</span></div>
+    </div>
+    <div class="section-h">Über</div>
+    <div class="group">
+      <div class="cell"><span class="ic" style="background:#34c759"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm-1 15l-5-5 1.4-1.4L11 14.2l5.6-5.6L18 10z"/></svg></span>Nur Spielchips, kein echtes Geld</div>
+      <div class="cell"><span class="ic" style="background:#8e8e93"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 100 20 10 10 0 000-20z"/></svg></span>Version<span class="v">1.1</span></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Bereiche"><div class="in" role="tablist">
+  <button class="tab" role="tab" data-tab="games" aria-selected="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z" opacity=".95"/></svg>Spiele</button>
+  <button class="tab" role="tab" data-tab="join" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Beitreten</button>
+  <button class="tab" role="tab" data-tab="prof" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>Profil</button>
+</div></nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="grab"></div>
+  <h3 id="shT">Wie heisst du?</h3>
+  <p>Dein Name erscheint bei deinen Freunden im Spiel.</p>
+  <input class="field" id="sheetIn" maxlength="16" placeholder="z. B. Carlo" autocomplete="nickname">
+  <button class="btn join-btn" id="sheetBtn">Weiter</button>
 </div>
+
 <script src="/turn-config.js"></script>
 <script src="/common.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
-$('nameIn').value = FG.store.get('poker-name') || '';
-const nameOk = () => { const n = $('nameIn').value.trim().slice(0, 16); if (!n) { $('msg').textContent = 'Bitte zuerst deinen Namen eingeben.'; $('nameIn').focus(); return false; } FG.store.set('poker-name', n); return true; };
-function go(c) { if (!/^[A-Z0-9]{5}$/.test(c)) { $('msg').textContent = 'Der Code hat 5 Zeichen.'; return; } if (!nameOk()) { $('codeIn').value = c; $('msg').textContent = 'Gib deinen Namen ein und tippe auf Beitreten.'; return; } location.href = FG.gameOf(c).page + location.search + '#' + c; }
-$('joinBtn').onclick = () => go($('codeIn').value.trim().toUpperCase());
+const VIEWS = { games: 'v-games', join: 'v-join', prof: 'v-prof' };
+const name = () => (FG.store.get('poker-name') || '').trim();
+const stats = () => Object.assign({ hosted: 0, joined: 0 }, FG.store.get('fg-stats') || {});
+function bump(k) { const s = stats(); s[k]++; FG.store.set('fg-stats', s); }
+
+function showTab(t) {
+  for (const [k, id] of Object.entries(VIEWS)) $(id).classList.toggle('hide', k !== t);
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  FG.store.set('fg-tab', t); scrollTo(0, 0);
+  if (t === 'prof') renderProfile();
+}
+function renderProfile() {
+  const n = name(), s = stats();
+  $('nameIn').value = n; $('nmShow').textContent = n || 'Kein Name';
+  $('avBig').textContent = $('avBtn').textContent = n ? n[0].toUpperCase() : '?';
+  $('stH').textContent = s.hosted; $('stJ').textContent = s.joined;
+}
+function saveName(v) { v = String(v || '').trim().slice(0, 16); FG.store.set('poker-name', v); renderProfile(); return v; }
+
+// Name abfragen, dann weitermachen
+let pending = null;
+function needName(fn) {
+  if (name()) { fn(); return; }
+  pending = fn; $('sheetIn').value = '';
+  $('scrim').classList.add('on'); $('sheet').classList.add('on');
+  setTimeout(() => $('sheetIn').focus(), 320);
+}
+function closeSheet() { $('scrim').classList.remove('on'); $('sheet').classList.remove('on'); }
+$('sheetBtn').onclick = () => { if (!saveName($('sheetIn').value)) { $('sheetIn').focus(); return; } closeSheet(); const f = pending; pending = null; f && f(); };
+$('sheetIn').onkeydown = e => { if (e.key === 'Enter') $('sheetBtn').click(); };
+$('scrim').onclick = () => { pending = null; closeSheet(); };
+
+function go(c) {
+  c = String(c || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{5}$/.test(c)) { $('msg').textContent = 'Der Code hat 5 Zeichen.'; return; }
+  $('msg').textContent = '';
+  needName(() => { bump('joined'); location.href = FG.gameOf(c).page + location.search + '#' + c; });
+}
+$('joinBtn').onclick = () => go($('codeIn').value);
+$('codeIn').oninput = () => { $('codeIn').value = $('codeIn').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('msg').textContent = ''; };
 $('codeIn').onkeydown = e => { if (e.key === 'Enter') $('joinBtn').click(); };
-document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { if (nameOk()) location.href = FG.GAMES[b.dataset.new].page + location.search + '#host'; });
+document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => needName(() => { bump('hosted'); location.href = FG.GAMES[b.dataset.new].page + location.search + '#host'; }));
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$('avBtn').onclick = () => showTab('prof');
+$('nameIn').onchange = $('nameIn').onblur = () => saveName($('nameIn').value);
+
+renderProfile();
 const c0 = FG.codeFrom(location.pathname) || FG.codeFrom(location.hash);
-if (c0) { $('codeIn').value = c0; if ($('nameIn').value.trim()) go(c0); else $('msg').textContent = 'Du wurdest eingeladen. Gib deinen Namen ein und tippe auf Beitreten.'; }
+if (c0) { showTab('join'); $('codeIn').value = c0; go(c0); }
+else showTab(FG.store.get('fg-tab') === 'prof' ? 'prof' : 'games');
 const C = window.Capacitor;
-if (FG.IS_APP && C.Plugins && C.Plugins.App) C.Plugins.App.getLaunchUrl().then(r => { const c = r && FG.codeFrom(r.url); if (c) { $('codeIn').value = c; if ($('nameIn').value.trim()) go(c); } }).catch(() => {});
+if (FG.IS_APP && C.Plugins && C.Plugins.App) C.Plugins.App.getLaunchUrl().then(r => { const c = r && FG.codeFrom(r.url); if (c) { showTab('join'); $('codeIn').value = c; go(c); } }).catch(() => {});
 }
 </script>
 </body>

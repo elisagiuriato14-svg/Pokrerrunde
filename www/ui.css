@@ -1,0 +1,38 @@
+/* Gemeinsamer Look aller Mini-Games: Apple-Stil, hell/dunkel nach Systemeinstellung, Akzent Gold. */
+:root{
+  color-scheme:light dark;
+  --bg:#f2f2f7; --bg2:#ffffff; --bg3:#e5e5ea; --fill:rgba(120,120,128,.12);
+  --label:#000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3); --sep:rgba(60,60,67,.18);
+  --gold:#a8770e; --gold-hi:#c99a2e; --on-gold:#fff; --red:#ff3b30; --green:#34c759;
+  --bar:rgba(249,249,249,.82); --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Inter,"Segoe UI",Roboto,system-ui,sans-serif;
+  --round:"SF Pro Rounded",ui-rounded,-apple-system,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#000; --bg2:#1c1c1e; --bg3:#2c2c2e; --fill:rgba(120,120,128,.24);
+  --label:#fff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3); --sep:rgba(84,84,88,.6);
+  --gold:#e3b341; --gold-hi:#f0c95f; --on-gold:#1a1200; --red:#ff453a; --green:#30d158;
+  --bar:rgba(22,22,24,.8); --shadow:none;
+}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--label);font:17px/1.35 var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.large-title{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:.01em;margin:0}
+.caption{font-size:13px;color:var(--label2)}
+.section-h{font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.02em;margin:26px 16px 7px}
+.section-f{font-size:13px;color:var(--label2);margin:7px 16px 0}
+.group{background:var(--bg2);border-radius:12px;overflow:hidden}
+.cell{display:flex;align-items:center;gap:12px;min-height:46px;padding:10px 16px;position:relative}
+.cell+.cell::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.cell .v{margin-left:auto;color:var(--label2)}
+.cell input{border:0;background:none;outline:none;flex:1;min-height:26px;padding:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:0 22px;border:0;border-radius:14px;background:var(--gold);color:var(--on-gold);font-weight:600;font-size:17px;transition:transform .12s,opacity .12s}
+.btn:active{transform:scale(.97);opacity:.85}
+.btn.pill{min-height:34px;padding:0 16px;border-radius:99px;font-size:15px}
+.btn.tinted{background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
+.btn.plain{background:var(--fill);color:var(--label)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.field{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--bg2);padding:0 16px;font-size:17px}
+.hide{display:none!important}
