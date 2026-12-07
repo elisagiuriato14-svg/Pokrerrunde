@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="ui.css?v=1796655991">
+<link rel="stylesheet" href="ui.css?v=1796700001">
 <style>
 /* Startseite: iOS-Aufbau mit Tab-Leiste (Spiele, Beitreten, Profil). */
 body{min-height:100dvh}
@@ -31,6 +31,10 @@ body{min-height:100dvh}
 .art.rubbel .rl span:last-child{color:#e0a100}
 .art.rubbel .rl .cov{background:linear-gradient(135deg,#d9dde2,#aab1ba 50%,#eef1f4)}
 .art.wett{background:radial-gradient(120% 90% at 50% 30%,#3a6fd0,#1b3f86 60%,#0f2554)}
+.art.werwolf{background:radial-gradient(120% 90% at 70% 10%,#24336f,#0d1435 55%,#060914)}
+.art.werwolf .moon{position:absolute;top:22px;right:22%;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffbe8,#f2e6b8 55%,#cdbd85);box-shadow:0 0 40px 10px rgba(255,240,190,.25)}
+.art.werwolf .wolf{position:relative;font-size:64px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6));z-index:1;margin-top:10px}
+.art.werwolf svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:60px}
 .art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.18))}
 .pc{position:absolute;width:64px;height:90px;border-radius:9px;background:#fff;color:#111;display:grid;place-items:center;font:700 30px/1 var(--round);box-shadow:0 10px 24px rgba(0,0,0,.35)}
 .chip{position:absolute;width:44px;height:44px;border-radius:50%;background:repeating-conic-gradient(#e3b341 0 30deg,#fff4d6 0 60deg);box-shadow:0 6px 14px rgba(0,0,0,.35)}
@@ -104,6 +108,13 @@ body{min-height:100dvh}
         </div>
         <div class="gbody"><div class="t"><div class="gmeta">1–12 Spieler</div><h2>Rubbellos</h2><p>Lose freirubbeln, live sehen, wer abräumt.</p></div><button class="btn pill" data-new="R">Eröffnen</button></div>
       </article>
+      <article class="game">
+        <div class="art werwolf" aria-hidden="true">
+          <div class="moon"></div><div class="wolf">🐺</div>
+          <svg viewBox="0 0 400 60" preserveAspectRatio="none"><path fill="#050814" d="M0 60V36H30V24L46 12L62 24V36H110L120 28L130 36H170V20L188 6L206 20V36H250L258 30L266 36H290V26L310 12L330 26V36H360L370 24L380 36H400V60Z"/><rect fill="#ffcf5a" x="182" y="24" width="8" height="8" rx="1"/><rect fill="#ffcf5a" x="40" y="27" width="6" height="7" rx="1"/></svg>
+        </div>
+        <div class="gbody"><div class="t"><div class="gmeta">4–16 Spieler</div><h2>Werwolf</h2><p>Geheime Rollen, die App leitet. Wettet, wer der Wolf ist.</p></div><button class="btn pill" data-new="M">Eröffnen</button></div>
+      </article>
     </div>
   </section>
 
@@ -157,8 +168,8 @@ body{min-height:100dvh}
   <button class="btn join-btn" id="sheetBtn">Weiter</button>
 </div>
 
-<script src="turn-config.js?v=1796655991"></script>
-<script src="common.js?v=1796655991"></script>
+<script src="turn-config.js?v=1796700001"></script>
+<script src="common.js?v=1796700001"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
