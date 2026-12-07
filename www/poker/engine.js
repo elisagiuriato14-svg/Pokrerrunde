@@ -51,7 +51,7 @@
     return -1;
   }
   function put(p, amt) { amt = Math.max(0, Math.min(amt, p.chips)); p.chips -= amt; p.bet += amt; p.total += amt; if (p.chips === 0) p.allIn = true; return amt; }
-  function log(st, t) { st.log.push(t); if (st.log.length > 30) st.log.shift(); }
+  function log(st, t) { st.log.push(t); st.logN = (st.logN || 0) + 1; if (st.log.length > 30) st.log.shift(); }
   const potOf = st => st.seats.reduce((s, p) => s + (p.total || 0), 0);
   const needs = st => p => canAct(p) && (!p.acted || p.bet < st.cur);
 
