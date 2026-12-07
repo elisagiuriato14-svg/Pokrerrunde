@@ -176,7 +176,7 @@
         let given = 0;
         for (const [id, bt] of ws) { const g = Math.floor(rest * bt.amt / winStake); pay(id, g); given += g; }
         if (rest - given > 0) pay(ws[0][0], rest - given);
-        note = nameOf(st, winner) + ' gewinnt' + (bonus ? ' und bekommt ' + bonus + ' Siegprämie' : '');
+        note = nameOf(st, winner) + ' gewinnt' + (bonus ? ' und bekommt ' + bonus + ' Chips Siegprämie' : '');
       }
       const wp = st.players.find(q => q.id === winner); if (wp) wp.wins++;
     }

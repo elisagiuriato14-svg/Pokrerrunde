@@ -4,78 +4,82 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wettbüro – Pokerrunde</title>
-<meta name="theme-color" content="#0e1a33">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-180.png">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui.css">
 <style>
-/* VOICE: Wettschalter am Rennabend – laut, schnell, mit Augenzwinkern.
-   IDEA: eine Anzeigetafel im Wettbüro: zwei Kontrahenten, Quoten, Countdown.
-   PICTURE: die Duell-Tafel mit beiden Namen und grossen Quoten füllt den Bildschirm.
-   COLOUR and TYPE: Nachtblau als Grund, Messinggold für Quoten, Signalrot/-grün im Duell; Playfair für Titel, Barlow für Zahlen.
-   LAYOUT: Kopf mit Code, Tafel, Wett-Eingabe, Spielerliste, Protokoll. */
-:root{color-scheme:dark;--bg:#0b1428;--panel:#13213f;--line:#2b4373;--gold:#e2b85a;--ink:#f1ecdf;--mut:#a9b3c8;--red:#d4343f;--green:#24b35a;--a:#e2b85a;--b:#6fb6ff}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(circle at 50% 0,#1b2f5a,var(--bg) 70%);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
-.wrap{max-width:860px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(4vw,12px) calc(40px + env(safe-area-inset-bottom))}
-h1,h2{font-family:"Playfair Display",Georgia,serif;margin:0;line-height:1.05}
-header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
-header h1{font-size:clamp(28px,5vw,40px);color:var(--gold)}
-.back{color:var(--mut);font-size:14px;text-decoration:none}
-.code{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.code b{font:800 24px/1 Barlow;letter-spacing:.18em;background:#0008;border:1px solid var(--gold);color:var(--gold);padding:8px 12px;border-radius:10px}
-button,input{font:inherit;font-size:16px;min-height:46px;border-radius:12px}
-button{padding:0 16px;border:1px solid #0006;background:linear-gradient(#f0cf7c,#b98f36);color:#24170a;font-weight:800;cursor:pointer}
-button.alt{background:#1a2a4d;color:var(--ink);border-color:var(--line)}
-button:disabled{opacity:.45;cursor:not-allowed}
-button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-input{padding:0 12px;border:1px solid var(--line);background:#0d1830;color:var(--ink)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
-.muted{color:var(--mut)}.small{font-size:14px}
-.msg{min-height:22px;color:#ffd98a;font-weight:600;margin-bottom:8px}
+/* Wettbüro im Apple-Stil: Navigationsleiste, gruppierte Karten, Seite A gold, Seite B blau. */
+:root{--a:var(--gold);--b:#007aff}
+@media (prefers-color-scheme:dark){:root{--b:#0a84ff}}
+body{min-height:100dvh;overflow-x:clip}
+.nav{position:sticky;top:0;z-index:5;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);padding:env(safe-area-inset-top) 0 0}
+.nav .in{max-width:760px;margin:0 auto;height:46px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 8px}
+.nav .back{color:var(--gold);text-decoration:none;font-size:17px;display:flex;align-items:center;gap:2px;padding:6px 8px}
+.nav .back svg{width:12px;height:20px}
+.nav h1{font-size:17px;font-weight:600;margin:0;text-align:center}
+.nav .r{justify-self:end}
+body:has(#codeBox.hide) #leaveBtn{display:none}
+.wrap{max-width:760px;margin:0 auto;padding:12px 16px calc(40px + env(safe-area-inset-bottom))}
+h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.code{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin:6px 0 14px}
+.code b{font:700 20px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.22em;background:var(--bg2);color:var(--label);padding:9px 8px 9px 14px;border-radius:10px}
+button,input{font:inherit;font-size:17px;min-height:44px;border-radius:12px}
+button{padding:0 16px;border:0;background:var(--gold);color:var(--on-gold);font-weight:600;transition:transform .12s,opacity .12s}
+button:active{transform:scale(.97);opacity:.85}
+button.alt{background:var(--fill);color:var(--label)}
+button:disabled{opacity:.35;cursor:not-allowed}
+input{padding:0 14px;border:0;background:var(--bg2);color:var(--label)}
+.panel{background:var(--bg2);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.panel input{background:var(--fill)}
+.muted{color:var(--label2)}.small{font-size:14px}
+.msg{min-height:0;color:var(--label2);font-size:15px;text-align:center;margin:0 0 8px}
+.msg:empty{display:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>input{flex:1 1 150px}
 .hide{display:none!important}
 /* Tafel */
-.board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch}
-.side{border-radius:16px;padding:14px 10px;text-align:center;background:#0d1830;border:2px solid var(--line);display:grid;gap:4px;cursor:pointer;color:var(--ink);font-weight:400}
-.side.a{border-color:#e2b85a66}.side.b{border-color:#6fb6ff66}
-.side.sel.a{border-color:var(--a);box-shadow:0 0 0 3px #e2b85a44}.side.sel.b{border-color:var(--b);box-shadow:0 0 0 3px #6fb6ff44}
-.side.win{border-color:var(--green)!important;box-shadow:0 0 22px #24b35a88}
-.side .nm{font:800 clamp(18px,4vw,24px)/1.1 Barlow;overflow-wrap:anywhere}
-.side .q{font:900 clamp(34px,8vw,52px)/1 "Playfair Display",serif}
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
+.side{border-radius:16px;padding:14px 8px;text-align:center;background:var(--fill);border:2px solid transparent;display:grid;gap:4px;cursor:pointer;color:var(--label);font-weight:400;min-height:0}
+.side.sel.a{border-color:var(--a);background:color-mix(in srgb,var(--a) 14%,transparent)}
+.side.sel.b{border-color:var(--b);background:color-mix(in srgb,var(--b) 14%,transparent)}
+.side.win{border-color:var(--green)!important;background:color-mix(in srgb,var(--green) 16%,transparent)}
+.side .nm{font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.side .q{font:700 clamp(34px,9vw,48px)/1.05 var(--round);letter-spacing:-.02em}
 .side.a .q{color:var(--a)}.side.b .q{color:var(--b)}
-.side .st{font-size:14px;color:var(--mut)}
-.vs{align-self:center;font:900 22px/1 "Playfair Display",serif;color:var(--mut)}
-.dtype{text-align:center;margin:12px 0 4px;font-weight:800;font-size:18px}
-.timer{height:8px;border-radius:9px;background:#0d1830;overflow:hidden;margin-top:10px}
-.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#f6dd98);width:100%}
-.amts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.amts button{flex:1 1 70px}
+.side .st{font-size:13px;color:var(--label2)}
+.vs{align-self:center;font-size:15px;font-weight:600;color:var(--label3)}
+.dtype{text-align:center;margin:10px 0 2px;font-weight:700;font-size:20px}
+.timer{height:6px;border-radius:9px;background:var(--fill);overflow:hidden;margin-top:12px}
+.timer i{display:block;height:100%;background:var(--gold);width:100%;border-radius:9px}
+.amts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.amts button{flex:1 1 60px;min-height:36px;border-radius:99px;font-size:15px}
 /* Duell-Fläche */
-.arena{border-radius:18px;min-height:300px;display:grid;place-items:center;text-align:center;padding:20px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.arena.red{background:var(--red)}.arena.green{background:var(--green)}.arena.dark{background:#0d1830;border:1px solid var(--line)}
-.arena .big{font:900 clamp(40px,10vw,72px)/1 Barlow}
-.tapbtn{width:min(78vw,300px);height:min(78vw,300px);border-radius:50%;font:900 40px/1 Barlow}
-.plist{display:grid;gap:6px}
-.pl{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#0d1830}
-.pl .c{color:var(--gold);font-weight:800;white-space:nowrap}
-.plus{color:#7ee08f}.minus{color:#ff8a8a}
-.log{font-size:14px;color:var(--mut);max-height:160px;overflow:auto}
+.arena{border-radius:20px;min-height:300px;display:grid;place-items:center;text-align:center;padding:20px;user-select:none;-webkit-user-select:none;touch-action:manipulation;color:#fff}
+.arena.red{background:var(--red)}.arena.green{background:var(--green)}.arena.dark{background:var(--fill);color:var(--label)}
+.arena .big{font:700 clamp(40px,11vw,68px)/1 var(--round)}
+.arena input{background:var(--bg2);text-align:center;font-size:20px}
+.tapbtn{width:min(72vw,280px);height:min(72vw,280px);border-radius:50%;font:700 40px/1 var(--round);box-shadow:0 12px 30px color-mix(in srgb,var(--gold) 40%,transparent)}
+.plist{display:grid}
+.pl{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-top:.5px solid var(--sep)}
+.pl:first-child{border-top:0}
+.pl .c{color:var(--gold);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.plus{color:var(--green)}.minus{color:var(--red)}
+.log{font-size:14px;color:var(--label2);max-height:160px;overflow:auto}
+.log:empty{display:none}
 .start{display:grid;gap:12px}
 @media(prefers-reduced-motion:no-preference){.side.win{animation:pop .5s ease}@keyframes pop{50%{transform:scale(1.04)}}}
 </style>
 </head>
 <body>
+<nav class="nav"><div class="in"><a class="back" href="/index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Wettbüro</h1><span class="r"><button class="alt" id="leaveBtn" style="background:none;color:var(--red);font-weight:400;padding:0 8px">Verlassen</button></span></div></nav>
 <div class="wrap">
-  <header>
-    <div><a class="back" href="/index.html">← Alle Spiele</a><h1>Wettbüro</h1></div>
-    <div class="code hide" id="codeBox"><b id="codeTxt"></b><button class="alt" id="inviteBtn">Freunde einladen</button><button class="alt" id="leaveBtn">Verlassen</button></div>
-  </header>
+  <div class="code hide" id="codeBox"><b id="codeTxt"></b><button id="inviteBtn">Freunde einladen</button></div>
 
   <section id="startView" class="panel start">
     <h2>Wer gewinnt das Duell?</h2>
-    <p class="muted" style="margin:0">Pro Runde duellieren sich zwei von euch 10 Sekunden auf dem Handy. Alle anderen setzen Spielchips auf den Sieger. Die Quoten ergeben sich aus allen Wetten, und der Sieger des Duells bekommt 10 % des Topfs.</p>
+    <p class="muted" style="margin:0">Pro Runde duellieren sich zwei von euch 10 Sekunden auf dem Handy. Alle anderen setzen Spielchips auf den Sieger. Die Quoten ergeben sich aus allen Wetten, und der Sieger des Duells bekommt 10 % der verlorenen Einsätze.</p>
     <label class="small muted" for="nameIn">Dein Name</label>
     <input id="nameIn" maxlength="16" placeholder="z. B. Carlo" autocomplete="nickname">
     <div class="row"><input id="codeIn" maxlength="5" placeholder="Code" autocapitalize="characters" style="text-transform:uppercase"><button id="joinBtn">Beitreten</button></div>
@@ -86,7 +90,7 @@ input{padding:0 12px;border:1px solid var(--line);background:#0d1830;color:var(-
   <section id="gameView" class="hide">
     <div class="msg" id="gameMsg"></div>
     <div class="panel" id="mainPanel"></div>
-    <div class="panel"><h2 style="font-size:22px;margin-bottom:10px">Spieler</h2><div class="plist" id="plist"></div>
+    <div class="panel"><h2 style="font-size:20px;margin-bottom:4px">Spieler</h2><div class="plist" id="plist"></div>
       <div class="row" style="margin-top:10px"><button class="alt hide" id="rebuyBtn">Neue Chips holen</button></div></div>
     <div class="panel hide" id="hostBox"><div class="row">
       <button id="startBtn">Spiel starten</button><button class="alt" id="pauseBtn">Pause</button><button class="alt" id="skipBtn">Duell abbrechen</button>
@@ -105,6 +109,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say = (el, t) => { $(el).textContent = t || ''; };
 const fmt = n => Number(n).toLocaleString('de-CH');
+const fmtE = n => Number.isInteger(+n) && +n >= 1000 && +n <= 2100 ? String(n) : fmt(n); // Jahreszahlen ohne Apostroph
 const Q = new URLSearchParams(location.search);
 const BOT = Q.get('bot') === '1', FAST = Q.get('fast') === '1';
 const T = FAST ? { bet: 1500, duel: 9000, result: 800 } : { bet: 20000, duel: 30000, result: 7000 };
@@ -270,7 +275,7 @@ function render() {
     const res = st.result, win = res && res.winner;
     const rawTxt = id => { if (!res) return ''; const r = res.raws[id]; if (r === null || r === undefined) return 'nicht abgegeben';
       if (d.type === 'reaction') return r < 0 ? 'Fehlstart' : Math.round(r) + ' ms';
-      if (d.type === 'taps') return r + ' Tipps'; if (d.type === 'estimate') return fmt(r) + (d.unit ? ' ' + d.unit : '');
+      if (d.type === 'taps') return r + ' Tipps'; if (d.type === 'estimate') return fmtE(r) + (d.unit ? ' ' + d.unit : '');
       return (r / 1000).toFixed(2).replace('.', ',') + ' s'; };
     const sideBox = (k, id) => `<button class="side ${k}${myPick === k && st.phase === 'bet' ? ' sel' : ''}${win === id ? ' win' : ''}" data-side="${k}" ${st.phase !== 'bet' || meDuel ? 'tabindex="-1"' : ''}>
       <span class="nm">${esc(nameOf(id))}${id === myId ? ' (du)' : ''}</span><span class="q">${q(o[k])}</span>
@@ -294,7 +299,7 @@ function render() {
     } else if (st.phase === 'result') {
       const net = res.net || {}, mine = net[myId];
       h += `<p style="text-align:center;font-weight:800;margin:14px 0 4px">${esc(res.note)}</p>`;
-      if (d.type === 'estimate' && res.answer !== null && res.answer !== undefined) h += `<p style="text-align:center;margin:0" class="muted">${esc(d.q)} Richtig: <b>${fmt(res.answer)}${d.unit ? ' ' + esc(d.unit) : ''}</b></p>`;
+      if (d.type === 'estimate' && res.answer !== null && res.answer !== undefined) h += `<p style="text-align:center;margin:0" class="muted">${esc(d.q)} Richtig: <b>${fmtE(res.answer)}${d.unit ? ' ' + esc(d.unit) : ''}</b></p>`;
       if (mine !== undefined) h += `<p style="text-align:center;font-size:22px;font-weight:800" class="${mine >= 0 ? 'plus' : 'minus'}">${mine >= 0 ? '+' : ''}${fmt(mine)} Chips für dich</p>`;
       h += `<p class="small muted" style="text-align:center">${st.paused ? 'Pause' : 'Nächste Runde gleich …'}</p>`;
     }

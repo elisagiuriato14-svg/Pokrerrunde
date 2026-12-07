@@ -4,87 +4,95 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pokerrunde unter Freunden</title>
-<meta name="theme-color" content="#14100c">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui.css">
 <style>
-/* VOICE: Spielabend im Hinterzimmer, warm und klassisch, ohne Kitsch.
-   IDEA: ein echter Pokertisch – Holzrand, grüner Filz, Karten und Chips liegen darauf.
-   PICTURE: der ovale Tisch selbst füllt den Bildschirm, Plätze rundherum.
-   COLOUR and TYPE: Filzgrün dominant, dunkles Nussholz, Messinggold als Akzent; Playfair für Titel, Barlow für Zahlen.
-   LAYOUT: Kopfzeile mit Raumcode, darunter Tisch, darunter eigene Karten und Aktionen, Protokoll unten. */
-:root{color-scheme:dark;--bg:#14100c;--wood:#3b2414;--wood2:#5a3720;--felt:#0f6b3a;--felt2:#0a4d29;--gold:#d8b25a;--ink:#f3ecdd;--mut:#b9ad95;--red:#c8202f;--card:#fbf8f1}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(circle at 50% 0,#2a1d12,var(--bg) 70%);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-h1,h2{font-family:"Playfair Display",Georgia,serif;margin:0;line-height:1.05;text-wrap:balance}
-button,input,select{font:inherit;font-size:16px}
-button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #0006;background:linear-gradient(#e7c873,#b88d35);color:#24170a;font-weight:700;cursor:pointer}
-button.alt{background:#2b2118;color:var(--ink);border-color:#6b5537}
-button.red{background:linear-gradient(#d84a4f,#9c1f27);color:#fff}
-button:disabled{opacity:.45;cursor:not-allowed}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #6b5537;background:#1d160f;color:var(--ink)}
-.wrap{max-width:1180px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(3vw,12px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(3vw,12px,env(safe-area-inset-left))}
-header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
-.back{color:var(--mut);font-size:14px;text-decoration:none;display:inline-block;margin-bottom:2px}header h1{font-size:clamp(26px,4vw,38px);color:var(--gold)}
-.code{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.code b{font:700 26px/1 Barlow;letter-spacing:.18em;background:#000a;border:1px solid var(--gold);color:var(--gold);padding:8px 12px;border-radius:10px}
-.muted{color:var(--mut)}.small{font-size:14px}
-.msg{min-height:24px;color:#ffd98a;font-weight:600}
+/* Poker im Apple-Stil: Systemfarben und -schrift rundherum, der grüne Filztisch bleibt die Bühne. */
+:root{--felt:#178a4c;--felt2:#0b5a30;--rim:#1c1c1e;--card:#fff;--cardred:#e0262f;--seat:rgba(255,255,255,.78);--seatink:#000}
+@media (prefers-color-scheme:dark){:root{--rim:#2c2c2e;--seat:rgba(28,28,30,.78);--seatink:#fff}}
+body{min-height:100dvh;overflow-x:clip}
+h1,h2{margin:0;line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
+button,input,select{font:inherit;font-size:17px}
+button{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--gold);color:var(--on-gold);font-weight:600;transition:transform .12s,opacity .12s}
+button:active{transform:scale(.97);opacity:.85}
+button.alt{background:var(--fill);color:var(--label)}
+button.red{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+button:disabled{opacity:.35;cursor:not-allowed}
+input,select{min-height:44px;padding:0 12px;border-radius:10px;border:0;background:var(--fill);color:var(--label)}
+.nav{position:sticky;top:0;z-index:5;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);padding:env(safe-area-inset-top) 0 0}
+.nav .in{max-width:1180px;margin:0 auto;height:46px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 8px}
+.navback{color:var(--gold);text-decoration:none;font-size:17px;display:flex;align-items:center;gap:2px;padding:6px 8px}
+.navback svg{width:12px;height:20px}
+.nav h1{font-size:17px;font-weight:600;text-align:center}
+.nav .r{justify-self:end}
+.nav #leaveBtn{background:none;color:var(--red);font-weight:400;padding:0 8px}
+body:has(#codeBox.hide) #leaveBtn{display:none}
+.wrap{max-width:1180px;margin:0 auto;padding:12px max(3vw,16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(3vw,16px,env(safe-area-inset-left))}
+.code{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin:4px 0 6px}
+.code b{font:700 20px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.22em;background:var(--bg2);color:var(--label);padding:9px 8px 9px 14px;border-radius:10px}
+.muted{color:var(--label2)}.small{font-size:14px}
+.msg{min-height:0;color:var(--label2);font-size:15px;text-align:center}
+.msg:empty{display:none}
 /* Start */
-.start{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}
-.poster{aspect-ratio:16/11;border-radius:50%/42%;background:radial-gradient(ellipse at 50% 40%,#16894b,var(--felt2) 75%);border:18px solid var(--wood);box-shadow:inset 0 0 0 3px var(--gold),0 20px 50px #000a;display:grid;place-items:center;position:relative}
-.poster .fan{display:flex;gap:0}
-.poster .fan .c{--w:clamp(48px,8vw,80px);margin:0 -10px;box-shadow:0 8px 18px #0007}
-.panel{background:#1b140ecc;border:1px solid #5b4630;border-radius:16px;padding:22px;display:grid;gap:14px}
-.panel h2{font-size:clamp(28px,4vw,44px)}
+.start{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:12px}
+.poster{aspect-ratio:16/11;border-radius:50%/42%;background:radial-gradient(ellipse at 50% 35%,#22a35e,var(--felt) 45%,var(--felt2) 85%);border:16px solid var(--rim);box-shadow:0 20px 50px rgba(0,0,0,.25);display:grid;place-items:center}
+.poster .fan{display:flex}
+.poster .fan .c{--w:clamp(48px,8vw,80px);margin:0 -10px;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.panel{background:var(--bg2);border-radius:16px;padding:20px;display:grid;gap:14px;box-shadow:var(--shadow)}
+.panel h2{font-size:clamp(26px,4vw,34px);font-weight:700}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>input{flex:1 1 160px}
 /* Tisch */
-.table{position:relative;width:min(100%,calc(64vh*16/9.4));aspect-ratio:16/9.4;margin:22px auto 10px}
-.felt{position:absolute;inset:8% 6%;border-radius:50%/50%;background:radial-gradient(ellipse at 50% 40%,#17914f,var(--felt) 45%,var(--felt2) 85%);border:clamp(10px,2vw,22px) solid var(--wood);box-shadow:inset 0 0 0 3px #d8b25a88,inset 0 10px 40px #0008,0 18px 40px #000c;outline:2px solid var(--wood2)}
-.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;width:70%;text-align:center}
+.table{position:relative;width:min(100%,calc(64vh*16/9.4));aspect-ratio:16/9.4;margin:18px auto 10px}
+.felt{position:absolute;inset:8% 6%;border-radius:50%/50%;background:radial-gradient(ellipse at 50% 35%,#22a35e,var(--felt) 45%,var(--felt2) 90%);border:clamp(10px,2vw,20px) solid var(--rim);box-shadow:inset 0 8px 30px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.25)}
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;width:70%;text-align:center;color:#fff}
 .board{display:flex;gap:6px;--w:clamp(40px,5vw,56px)}
-.pot{font-weight:700;background:#0007;padding:4px 14px;border-radius:99px;color:var(--gold)}
+.pot{font-weight:600;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);padding:4px 14px;border-radius:99px;color:#fff;font-variant-numeric:tabular-nums}
+.pot:empty{display:none}
+#status{color:rgba(255,255,255,.85)}
 .seat{position:absolute;transform:translate(-50%,-50%);width:clamp(92px,15vw,150px);text-align:center;z-index:2}
-.plate{background:#120d09ee;border:2px solid #5b4630;border-radius:12px;padding:5px 6px;line-height:1.25}
-.seat.turn .plate{border-color:var(--gold);box-shadow:0 0 0 3px #d8b25a55,0 0 22px #d8b25a88}
-.seat.out{opacity:.45}.seat.win .plate{border-color:#7ee08f;box-shadow:0 0 22px #7ee08f99}
-.seat .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
-.seat .ch{color:var(--gold);font-weight:700;font-size:15px}
-.seat .la{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:18px}
+.plate{background:var(--seat);color:var(--seatink);backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);border:2px solid transparent;border-radius:14px;padding:5px 6px;line-height:1.25;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.seat.turn .plate{border-color:var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 35%,transparent),0 4px 14px rgba(0,0,0,.25)}
+.seat.out{opacity:.45}.seat.win .plate{border-color:var(--green);box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 40%,transparent)}
+.seat .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.seat .ch{color:var(--gold);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.seat .la{font-size:12px;color:color-mix(in srgb,var(--seatink) 60%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px}
 .seat .hc{display:flex;justify-content:center;gap:3px;margin-bottom:-10px;position:relative;z-index:-1;--w:clamp(24px,3.2vw,36px)}
-.bet{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:14px;background:#000a;border-radius:99px;padding:2px 8px 2px 4px;display:flex;align-items:center;gap:4px;white-space:nowrap;z-index:3}
-.chip{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#fff 0 28%,var(--red) 30% 62%,#fff 64% 70%,var(--red) 72%);box-shadow:0 1px 2px #000}
-.dbtn{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#fff;color:#111;font:700 13px/26px Barlow;text-align:center;box-shadow:0 2px 4px #000a;z-index:1}
-.c{width:var(--w,52px);height:calc(var(--w,52px)*1.4);border-radius:calc(var(--w,52px)*.1);background:var(--card);color:#151515;display:inline-grid;place-items:center;position:relative;font-weight:700;box-shadow:0 2px 6px #0008;font-size:calc(var(--w,52px)*.42);line-height:1;flex:none}
-.c .r{position:absolute;left:8%;top:5%;font-size:calc(var(--w,52px)*.32)}
-.c.red{color:var(--red)}
-.c.back{background:repeating-linear-gradient(45deg,#8c1d26 0 4px,#6d141c 4px 8px);border:3px solid #fff}
-.c.ghost{background:#ffffff14;box-shadow:none;border:1px dashed #ffffff40}
+.bet{position:absolute;transform:translate(-50%,-50%);font-weight:600;font-size:13px;color:#fff;background:rgba(0,0,0,.45);border-radius:99px;padding:2px 8px 2px 4px;display:flex;align-items:center;gap:4px;white-space:nowrap;z-index:3;font-variant-numeric:tabular-nums}
+.chip{width:18px;height:18px;border-radius:50%;background:repeating-conic-gradient(#e3b341 0 30deg,#fff4d6 0 60deg);box-shadow:inset 0 0 0 4px #c9971f00,0 1px 2px rgba(0,0,0,.5);position:relative}
+.chip::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#c9971f}
+.dbtn{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#fff;color:#000;font:700 13px/26px var(--round);text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:1}
+.c{width:var(--w,52px);height:calc(var(--w,52px)*1.4);border-radius:calc(var(--w,52px)*.12);background:var(--card);color:#111;display:inline-grid;place-items:center;position:relative;font:700 calc(var(--w,52px)*.42)/1 var(--round);box-shadow:0 2px 8px rgba(0,0,0,.3);flex:none}
+.c .r{position:absolute;left:9%;top:6%;font-size:calc(var(--w,52px)*.3)}
+.c.red{color:var(--cardred)}
+.c.back{background:linear-gradient(135deg,#e3b341,#b8860b);border:3px solid #fff}
+.c.back::after{content:"";position:absolute;inset:18%;border-radius:4px;border:1.5px solid rgba(255,255,255,.55)}
+.c.ghost{background:rgba(255,255,255,.08);box-shadow:none;border:1px dashed rgba(255,255,255,.3)}
 /* Eigene Hand + Aktionen */
-.me{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:#1b140ecc;border:1px solid #5b4630;border-radius:16px;padding:14px}
+.me{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:var(--bg2);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
 .me .hc{display:flex;gap:6px;--w:clamp(56px,9vw,74px)}
 .acts{display:grid;gap:10px}
+.acts .row>button{flex:1 1 90px}
 .raise{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.raise input[type=range]{flex:1 1 160px;accent-color:var(--gold)}
+.raise input[type=range]{flex:1 1 160px;accent-color:var(--gold);background:none;padding:0}
 .raise input[type=number]{width:110px}
-.host{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-.host label{display:grid;gap:2px;font-size:14px;color:var(--mut)}
-.log{margin-top:14px;background:#0006;border-radius:12px;padding:10px 14px;max-height:180px;overflow:auto;font-size:14px;color:var(--mut)}
+.acts .row.small button{min-height:34px;border-radius:99px;font-size:15px}
+.host{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--bg2);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.host label{display:grid;gap:4px;font-size:13px;color:var(--label2)}
+.log{margin-top:14px;background:var(--bg2);border-radius:16px;padding:12px 16px;max-height:180px;overflow:auto;font-size:14px;color:var(--label2)}
+.log:empty{display:none}
 .hide{display:none!important}
-@media(max-width:700px){.start{grid-template-columns:1fr}.table{width:min(100%,calc(62vh*3/4));aspect-ratio:3/4;margin-top:20px}.felt{inset:6% 9%;border-radius:46%/40%}.seat{width:84px}.seat .nm,.seat .ch{font-size:13px}.me{grid-template-columns:1fr}.board{--w:38px}}
-@media(prefers-reduced-motion:no-preference){.seat.turn .plate{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 5px #d8b25a33,0 0 30px #d8b25acc}}}
+@media(max-width:700px){.start{grid-template-columns:1fr}.table{width:min(100%,calc(62vh*3/4));aspect-ratio:3/4;margin-top:16px}.felt{inset:6% 9%;border-radius:46%/40%}.seat{width:84px}.seat .nm,.seat .ch{font-size:13px}.me{grid-template-columns:1fr}.board{--w:38px}}
+@media(prefers-reduced-motion:no-preference){.seat.turn .plate{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--gold) 20%,transparent),0 4px 14px rgba(0,0,0,.25)}}}
 </style>
 </head>
 <body>
+<nav class="nav"><div class="in"><a class="navback" href="/index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Poker</h1><span class="r"><button id="leaveBtn">Verlassen</button></span></div></nav>
 <div class="wrap">
-  <header>
-    <div><a class="back" href="/index.html">← Alle Spiele</a><h1>Pokerrunde</h1></div>
-    <div class="code hide" id="codeBox"><span class="muted small">Tischcode</span><b id="codeTxt"></b><button class="alt" id="copyBtn">Freunde einladen</button><button class="alt" id="leaveBtn">Tisch verlassen</button></div>
-  </header>
+  <div class="code hide" id="codeBox"><b id="codeTxt"></b><button id="copyBtn">Freunde einladen</button></div>
 
   <section id="startView" class="start">
     <div class="poster" aria-hidden="true"><div class="fan" id="fan"></div></div>
@@ -96,7 +104,7 @@ header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-cont
       <div class="row"><input id="codeIn" maxlength="5" placeholder="Tischcode" autocapitalize="characters" style="text-transform:uppercase"><button id="joinBtn">Beitreten</button></div>
       <div class="row"><button class="alt" id="hostBtn">Neuen Tisch eröffnen</button><button class="alt hide" id="resumeBtn"></button></div>
       <div class="msg" id="startMsg">Lade …</div>
-      <p class="small muted" style="margin:0">So geht's: Wer den Tisch eröffnet, ist Geber und muss die Seite offen lassen. Die anderen geben den Code ein. Die anderen öffnen einfach den Einladungslink, ohne Konto und ohne Anmeldung.</p>
+      <p class="small muted" style="margin:0">So geht's: Wer den Tisch eröffnet, ist Geber und muss die Seite offen lassen. Die anderen öffnen den Einladungslink oder geben den Code ein, ohne Konto und ohne Anmeldung.</p>
     </div>
   </section>
 
