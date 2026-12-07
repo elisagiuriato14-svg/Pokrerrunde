@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rubbellos – Pokerrunde</title>
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../ui.css?v=1796655991">
+<style>
+/* Rubbellos im Apple-Stil: gleiche Navigation und Karten wie Poker/Wettbüro, das Los selbst als goldenes Papierlos. */
+body{min-height:100dvh;overflow-x:clip}
+.nav{position:sticky;top:0;z-index:5;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);padding:env(safe-area-inset-top) 0 0}
+.nav .in{max-width:760px;margin:0 auto;height:46px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 8px}
+.nav .back{color:var(--gold);text-decoration:none;font-size:17px;display:flex;align-items:center;gap:2px;padding:6px 8px}
+.nav .back svg{width:12px;height:20px}
+.nav h1{font-size:17px;font-weight:600;margin:0;text-align:center}
+.nav .r{justify-self:end}
+.nav #leaveBtn{background:none;color:var(--red);font-weight:400;padding:0 8px}
+body:has(#codeBox.hide) #leaveBtn{display:none}
+.wrap{max-width:760px;margin:0 auto;padding:12px 16px calc(40px + env(safe-area-inset-bottom))}
+h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.code{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin:6px 0 14px}
+.code b{font:700 20px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.22em;background:var(--bg2);color:var(--label);padding:9px 8px 9px 14px;border-radius:10px}
+button,input{font:inherit;font-size:17px;min-height:44px;border-radius:12px}
+button{padding:0 16px;border:0;background:var(--gold);color:var(--on-gold);font-weight:600;transition:transform .12s,opacity .12s}
+button:active{transform:scale(.97);opacity:.85}
+button.alt{background:var(--fill);color:var(--label)}
+button:disabled{opacity:.35;cursor:not-allowed}
+input{padding:0 14px;border:0;background:var(--bg2);color:var(--label)}
+.panel{background:var(--bg2);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.panel input{background:var(--fill)}
+.muted{color:var(--label2)}.small{font-size:14px}
+.msg{min-height:0;color:var(--label2);font-size:15px;text-align:center;margin:0 0 8px}
+.msg:empty{display:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>input{flex:1 1 150px}
+.hide{display:none!important}
+.start{display:grid;gap:12px}
+/* Kaufen */
+.buy{display:grid;gap:12px}
+.bal{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bal b{font:700 28px/1 var(--round);color:var(--gold);font-variant-numeric:tabular-nums}
+.prices{display:flex;gap:8px}
+.prices button{flex:1 1 0;min-height:38px;border-radius:99px;background:var(--fill);color:var(--label);font-size:16px}
+.prices button.on{background:var(--gold);color:var(--on-gold)}
+#buyBtn{min-height:52px;font-size:18px;border-radius:14px}
+/* Das Los */
+.ticket{position:relative;margin:4px auto 0;width:min(100%,400px);border-radius:18px;padding:14px 14px 12px;color:#2b1d05;
+  background:linear-gradient(150deg,#fff3c4 0%,#f6d77a 38%,#e9b949 70%,#f8e29a 100%);box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 0 0 1.5px rgba(255,255,255,.55);user-select:none;-webkit-user-select:none}
+.ticket::before{content:"";position:absolute;inset:6px;border-radius:13px;border:1.5px dashed rgba(90,58,0,.35);pointer-events:none}
+.thead{display:flex;justify-content:space-between;align-items:center;margin:2px 6px 10px}
+.thead .t{font:800 26px/1 var(--round);letter-spacing:-.02em;color:#7a4b00;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.thead .p{font:700 14px/1 var(--round);background:#7a4b00;color:#fff3c4;padding:6px 10px;border-radius:99px;white-space:nowrap}
+.field{position:relative;border-radius:12px;background:#fffaf0;padding:8px;box-shadow:inset 0 2px 6px rgba(0,0,0,.18)}
+.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cell{aspect-ratio:1;border-radius:10px;background:#fff;display:grid;place-items:center;font:800 clamp(38px,12vw,56px)/1 var(--round);box-shadow:inset 0 0 0 1.5px #eadfc6;color:#1d1d1f}
+.cell.s7{color:#d0021b}.cell.sstar{color:#e0a100}.cell.sdia,.cell.sheart{color:#e0262f}.cell.sclub{color:#1d1d1f}
+.cell.hit{background:radial-gradient(circle,#fff6d0,#ffd659);box-shadow:inset 0 0 0 2.5px #e0a100,0 0 18px rgba(255,190,40,.8)}
+@media(prefers-reduced-motion:no-preference){.cell.hit{animation:hit .6s ease both}@keyframes hit{40%{transform:scale(1.12)}}}
+.scratch{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;touch-action:none;cursor:grab}
+.scratch.done{transition:opacity .5s;opacity:0;pointer-events:none}
+.paytab{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 12px;margin:10px 4px 0;font:600 13px/1.3 var(--round);color:#5a3a00}
+.paytab b{font-weight:800}
+.tres{text-align:center;font:700 20px/1.2 var(--round);margin-top:10px;min-height:24px}
+.tres.win{color:#1e7d32}.tres.lose{color:#6b4a10}
+.empty{display:grid;place-items:center;min-height:240px;border-radius:14px;background:var(--fill);color:var(--label2);text-align:center;padding:20px}
+/* Spieler und Ticker */
+.plist{display:grid}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:11px 0;border-top:.5px solid var(--sep)}
+.pl:first-child{border-top:0}
+.pl .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .c{color:var(--gold);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.pl .s{grid-column:1/-1;font-size:14px;color:var(--label2)}
+.plus{color:var(--green)}.minus{color:var(--red)}
+.feed{display:grid;gap:6px;max-height:220px;overflow:auto;font-size:15px}
+.feed:empty::before{content:"Noch keine Lose gerubbelt.";color:var(--label3)}
+.feed .big{font-weight:700}
+.toast{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;background:var(--bg2);color:var(--label);padding:12px 18px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.25);font-weight:700;max-width:calc(100% - 32px);text-align:center}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="in"><a class="back" href="../index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Rubbellos</h1><span class="r"><button id="leaveBtn">Verlassen</button></span></div></nav>
+<div class="wrap">
+  <div class="code hide" id="codeBox"><b id="codeTxt"></b><button id="inviteBtn">Freunde einladen</button></div>
+
+  <section id="startView" class="panel start">
+    <h2>Rubbeln mit Freunden</h2>
+    <p class="muted" style="margin:0">Jeder kauft sich Lose und rubbelt sie mit dem Finger frei. Dreimal dasselbe Zeichen gewinnt, bis zum 20-Fachen. Alle sehen live, wer gerade rubbelt und wer abräumt. Nur Spielchips, ohne echtes Geld.</p>
+    <label class="small muted" for="nameIn">Dein Name</label>
+    <input id="nameIn" maxlength="16" placeholder="z. B. Carlo" autocomplete="nickname">
+    <div class="row"><input id="codeIn" maxlength="5" placeholder="Code" autocapitalize="characters" style="text-transform:uppercase"><button id="joinBtn">Beitreten</button></div>
+    <div class="row"><button class="alt" id="hostBtn">Neuen Raum eröffnen</button><button class="alt hide" id="resumeBtn"></button></div>
+    <div class="msg" id="startMsg"></div>
+  </section>
+
+  <section id="gameView" class="hide">
+    <div class="msg" id="gameMsg"></div>
+    <div class="panel buy">
+      <div class="bal"><span class="muted">Deine Chips</span><b id="myChips">–</b></div>
+      <div id="ticketBox"><div class="empty">Wähl einen Lospreis und kauf dein erstes Los.</div></div>
+      <div class="prices" id="prices"></div>
+      <button id="buyBtn">Los kaufen</button>
+      <button class="alt hide" id="allBtn">Alles aufrubbeln</button>
+      <button class="alt hide" id="rebuyBtn">Neue Chips holen</button>
+    </div>
+    <div class="panel"><h2 style="font-size:20px;margin-bottom:4px">Im Raum</h2><div class="plist" id="plist"></div></div>
+    <div class="panel"><h2 style="font-size:20px;margin-bottom:8px">Live-Ticker</h2><div class="feed" id="feed" aria-live="polite"></div></div>
+    <p class="small muted hide" id="hostNote" style="text-align:center">Du bist Gastgeber: Lass diese Seite offen, solange ihr spielt.</p>
+  </section>
+</div>
+<script src="../peerjs.min.js"></script>
+<script src="../turn-config.js?v=1796655991"></script>
+<script src="../common.js?v=1796655991"></script>
+<script src="engine.js?v=1796655991"></script>
+<script>
+{
+const R = window.RubbelEngine;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say = (el, t) => { $(el).textContent = t || ''; };
+const fmt = n => Number(n || 0).toLocaleString('de-CH');
+const fx = n => String(n).replace('.', ',');
+const PREFIX = 'pokerrunde-fs-';
+const SCLS = {'7': 's7', '★': 'sstar', '♦': 'sdia', '♥': 'sheart', '♣': 'sclub'};
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let myId = FG.store.get('poker-id');
+if (!myId) { myId = Array.from({length: 16}, () => Math.floor(FG.rand() * 36).toString(36)).join(''); FG.store.set('poker-id', myId); }
+let code = null, isHost = false, st = null, sec = null, peer = null, conns = new Map(), hostConn = null, connected = false, everConnected = false;
+let retryT = null, openT = null, fails = 0, price = FG.store.get('rubbel-price') || 25, tk = null, shownFeed = null;
+const present = new Set();
+
+$('nameIn').value = FG.store.get('poker-name') || '';
+const last = FG.store.get('rubbel-host');
+if (last && last.code && last.st) { $('resumeBtn').textContent = 'Zurück zu Raum ' + last.code; $('resumeBtn').classList.remove('hide'); }
+const nameVal = () => { const n = $('nameIn').value.trim().slice(0, 16); if (!n) { say('startMsg', 'Bitte zuerst einen Namen eingeben.'); return null; } FG.store.set('poker-name', n); return n; };
+function showGame() {
+  if (!FG.IS_APP) history.replaceState(null, '', location.pathname + location.search + '#' + code);
+  $('startView').classList.add('hide'); $('gameView').classList.remove('hide'); $('codeBox').classList.remove('hide');
+  $('codeTxt').textContent = code; $('hostNote').classList.toggle('hide', !isHost);
+}
+
+/* ---------- Gastgeber ---------- */
+function openHostPeer(tries) {
+  peer = new Peer(PREFIX + code.toLowerCase(), FG.PEER_OPTS);
+  peer.on('open', () => { connected = true; say('gameMsg', ''); render(); });
+  peer.on('connection', c => {
+    c.on('data', d => onHostData(c, d));
+    c.on('close', () => { if (c.pid && conns.get(c.pid) === c) { conns.delete(c.pid); present.delete(c.pid); broadcast(); } });
+  });
+  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000));
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { peer.destroy(); if (tries > 0) setTimeout(() => openHostPeer(tries - 1), 5000); else say('gameMsg', 'Dieser Code ist noch belegt. Eröffne einen neuen Raum.'); }
+    else if (['network', 'server-error', 'socket-error'].includes(e.type)) say('gameMsg', 'Keine Verbindung zum Vermittlungsserver. Internet prüfen.');
+  });
+}
+function hostCreate() {
+  const n = nameVal(); if (!n || !window.Peer) return;
+  code = FG.newCode('R'); isHost = true;
+  st = R.newRoom({start: 1000}); sec = {open: {}}; R.addPlayer(st, myId, n, 1000); present.add(myId);
+  showGame(); persist(); openHostPeer(0); render();
+}
+function hostResume() {
+  const s = FG.store.get('rubbel-host'); if (!s || !window.Peer) return;
+  code = s.code; st = s.st; sec = s.sec || {open: {}}; isHost = true; present.add(myId);
+  showGame(); openHostPeer(8); render();
+  if (sec.open[myId]) gotTicket(sec.open[myId]);
+}
+function persist() { FG.store.set('rubbel-host', {code, st, sec}); }
+function broadcast() {
+  st.players.forEach(p => { p.here = p.id === myId || present.has(p.id); });
+  persist();
+  for (const c of conns.values()) try { c.send({t: 'state', st}); } catch {}
+  render();
+}
+function onHostData(c, d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'hello') {
+    const id = String(d.id || '').slice(0, 40); if (!id || id === myId) return;
+    const nm = String(d.name || 'Gast').slice(0, 16);
+    const old = conns.get(id); if (old && old !== c) try { old.close(); } catch {}
+    c.pid = id; conns.set(id, c); present.add(id);
+    const p = st.players.find(q => q.id === id);
+    if (!p) R.addPlayer(st, id, nm, st.cfg.start); else p.name = nm;
+    broadcast();
+    if (sec.open[id]) try { c.send({t: 'ticket', tk: sec.open[id]}); } catch {} // offenes Los nach Neuladen weiterrubbeln
+    return;
+  }
+  if (c.pid) handle(c.pid, d, c);
+}
+function handle(id, d, c) {
+  if (d.t === 'buy') {
+    const r = R.buy(st, sec, id, +d.price, FG.rand);
+    if (r.error) { if (id === myId) say('gameMsg', r.error); else try { c.send({t: 'err', m: r.error}); } catch {} return; }
+    if (id === myId) gotTicket(r.ticket); else try { c.send({t: 'ticket', tk: r.ticket}); } catch {}
+    broadcast();
+  }
+  if (d.t === 'reveal' && sec.open[id] && sec.open[id].tid === d.tid) { R.reveal(st, sec, id); broadcast(); }
+  if (d.t === 'rebuy') { if (R.rebuy(st, id)) broadcast(); }
+}
+setInterval(() => { if (isHost && st && R.expire(st, sec, Date.now()).length) broadcast(); }, 5000);
+
+/* ---------- Mitspieler ---------- */
+function join() {
+  const n = nameVal(); const c = $('codeIn').value.trim().toUpperCase(); if (!n || !window.Peer) return;
+  if (!/^[A-Z0-9]{5}$/.test(c)) { say('startMsg', 'Der Code hat 5 Zeichen.'); return; }
+  if (c[0] !== 'R') { location.href = FG.gameOf(c).page + '#' + c; return; }
+  code = c; isHost = false; showGame(); say('gameMsg', 'Verbinde …');
+  peer = new Peer(FG.PEER_OPTS);
+  peer.on('open', connectHost);
+  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000));
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { connected = false; say('gameMsg', everConnected ? 'Gastgeber gerade nicht erreichbar. Neuer Versuch …' : 'Kein offener Raum mit diesem Code. Neuer Versuch …'); retry(); }
+    else if (['network', 'server-error', 'socket-error'].includes(e.type)) say('gameMsg', 'Keine Verbindung zum Vermittlungsserver. Internet prüfen.');
+  });
+}
+function retry() { clearTimeout(retryT); retryT = setTimeout(connectHost, 4000); }
+function connectHost() {
+  if (hostConn) try { hostConn.close(); } catch {}
+  const c = peer.connect(PREFIX + code.toLowerCase(), {reliable: true}); hostConn = c;
+  clearTimeout(openT);
+  openT = setTimeout(() => { if (hostConn !== c || c.open) return; fails++; say('gameMsg', fails >= 2 ? 'Die Verbindung klappt in diesem Netz nicht. Tipp: WLAN aus- und mobile Daten einschalten (oder umgekehrt).' : 'Die Verbindung dauert lange. Neuer Versuch …'); try { c.close(); } catch {} retry(); }, 15000);
+  c.on('open', () => { clearTimeout(openT); fails = 0; connected = true; everConnected = true; say('gameMsg', ''); c.send({t: 'hello', id: myId, name: $('nameIn').value.trim().slice(0, 16)}); });
+  c.on('data', d => {
+    if (!d) return;
+    if (d.t === 'state') { st = d.st; render(); }
+    if (d.t === 'ticket') gotTicket(d.tk);
+    if (d.t === 'err') say('gameMsg', d.m);
+  });
+  c.on('error', () => { if (hostConn === c) { connected = false; retry(); } });
+  c.on('close', () => { if (hostConn !== c) return; connected = false; if (everConnected) say('gameMsg', 'Verbindung unterbrochen. Neuer Versuch …'); render(); retry(); });
+}
+function send(d) {
+  if (isHost) { handle(myId, d); return; }
+  if (hostConn && connected) hostConn.send(d); else say('gameMsg', 'Keine Verbindung zum Gastgeber.');
+}
+
+/* ---------- Das Los: echtes Rubbeln auf einer Silberschicht ---------- */
+let cv = null, ctx = null, opened = new Set(), lastPt = null, checkT = 0, finished = false;
+function gotTicket(t) {
+  if (tk && tk.tid === t.tid) return;
+  tk = t; opened = new Set(); finished = false; say('gameMsg', '');
+  const pay = R.SY.map(s => `<span><b>${s[0]}${s[0]}${s[0]}</b> ${fx(s[1])}×</span>`).join('');
+  $('ticketBox').innerHTML = `<div class="ticket"><div class="thead"><span class="t">Rubbellos</span><span class="p">${fmt(t.price)} Chips</span></div>
+    <div class="field" id="field"><div class="cells">${t.grid.map((s, i) => `<div class="cell ${SCLS[s] || ''}" data-i="${i}">${esc(s)}</div>`).join('')}</div><canvas class="scratch" id="scr" aria-label="Rubbelfeld: mit dem Finger freirubbeln"></canvas></div>
+    <div class="paytab">${pay}</div><div class="tres" id="tres"></div></div>`;
+  setupScratch(); render();
+}
+function setupScratch() {
+  cv = $('scr'); const f = $('field'), r = f.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  ctx = cv.getContext('2d', {willReadFrequently: true});
+  const W = cv.width, H = cv.height;
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#d9dde2'); g.addColorStop(.35, '#b8bec6'); g.addColorStop(.5, '#eef1f4'); g.addColorStop(.7, '#aab1ba'); g.addColorStop(1, '#cfd4da');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < W * H / 90; i++) { ctx.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.35)' : 'rgba(80,90,100,.18)'; ctx.fillRect(Math.random() * W, Math.random() * H, dpr, dpr); }
+  // Zellen-Rahmen und Münz-Symbol auf der Schicht
+  cellRects().forEach(([x, y, w, h]) => {
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2 * dpr; roundRect(x + dpr, y + dpr, w - 2 * dpr, h - 2 * dpr, 9 * dpr); ctx.stroke();
+    ctx.fillStyle = 'rgba(90,98,110,.55)'; ctx.font = `800 ${Math.round(w * .2)}px ${getComputedStyle(document.body).fontFamily}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('RUBBELN', x + w / 2, y + h / 2);
+  });
+  ctx.globalCompositeOperation = 'destination-out'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  cv.onpointerdown = e => { if (finished) return; cv.setPointerCapture(e.pointerId); lastPt = pos(e); scratchTo(lastPt); };
+  cv.onpointermove = e => { if (!lastPt || finished) return; const p = pos(e); scratchTo(p); lastPt = p; };
+  cv.onpointerup = cv.onpointercancel = () => { lastPt = null; check(); };
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function cellRects() {
+  const f = cv.getBoundingClientRect(), k = cv.width / f.width;
+  return [...document.querySelectorAll('#field .cell')].map(c => { const r = c.getBoundingClientRect(); return [(r.left - f.left) * k, (r.top - f.top) * k, r.width * k, r.height * k]; });
+}
+function pos(e) { const r = cv.getBoundingClientRect(), k = cv.width / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }
+function scratchTo(p) {
+  const w = cv.width / 9;
+  ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...(lastPt || p)); ctx.lineTo(p[0] + .1, p[1] + .1); ctx.stroke();
+  if (performance.now() - checkT > 140) { checkT = performance.now(); check(); }
+}
+function check() {
+  if (!ctx || finished) return;
+  cellRects().forEach(([x, y, w, h], i) => {
+    if (opened.has(i)) return;
+    const d = ctx.getImageData(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))).data;
+    let clear = 0, n = 0; for (let j = 3; j < d.length; j += 4 * 7) { n++; if (d[j] < 60) clear++; }
+    if (clear / n > .5) { opened.add(i); ctx.fillRect(x - 2, y - 2, w + 4, h + 4); }
+  });
+  if (opened.size === 9) finish();
+}
+function finish() {
+  if (finished || !tk) return; finished = true;
+  if (cv) { cv.classList.add('done'); }
+  const res = $('tres'), win = Math.floor(tk.price * tk.mult);
+  if (tk.sym) {
+    document.querySelectorAll('#field .cell').forEach(c => { if (c.textContent === tk.sym) c.classList.add('hit'); });
+    res.className = 'tres win'; res.textContent = `Dreimal ${tk.sym}! Du gewinnst ${fmt(win)} Chips` + (tk.mult === 1 ? ' (Einsatz zurück)' : '');
+  } else { res.className = 'tres lose'; res.textContent = 'Leider nichts. Nächstes Los?'; }
+  send({t: 'reveal', tid: tk.tid});
+  render();
+}
+$('allBtn').onclick = () => { if (!tk || finished) return; opened = new Set([...Array(9).keys()]); finish(); };
+
+/* ---------- Darstellung ---------- */
+$('prices').innerHTML = R.PRICES.map(p => `<button data-p="${p}">${p}</button>`).join('');
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { price = +b.dataset.p; FG.store.set('rubbel-price', price); render(); });
+function render() {
+  if (!st) return;
+  const me = st.players.find(p => p.id === myId);
+  $('myChips').textContent = me ? fmt(me.chips) : '–';
+  const scratching = tk && !finished;
+  document.querySelectorAll('[data-p]').forEach(b => { b.classList.toggle('on', +b.dataset.p === price); b.disabled = !!scratching; });
+  $('buyBtn').textContent = (tk ? 'Neues Los kaufen' : 'Los kaufen') + ' · ' + price + ' Chips';
+  $('buyBtn').disabled = !me || !!scratching || me.chips < price || (me && me.open && !tk);
+  $('buyBtn').classList.toggle('hide', !!scratching);
+  $('allBtn').classList.toggle('hide', !scratching);
+  $('rebuyBtn').classList.toggle('hide', !(me && me.chips < 10 && !me.open));
+  $('plist').innerHTML = st.players.map(p => {
+    const s = p.open ? `rubbelt gerade ein ${p.openPrice}er-Los …` : p.last ? (p.last.win ? `<span class="plus">+${fmt(p.last.win)}</span> mit ${esc(p.last.sym)}${esc(p.last.sym)}${esc(p.last.sym)}` : 'letztes Los: Niete') : p.here === false ? 'nicht verbunden' : 'noch kein Los';
+    return `<div class="pl"><span class="n">${esc(p.name)}${p.id === myId ? ' (du)' : ''}</span><span class="c">${fmt(p.chips)}</span>
+      <span class="s">${s} · ${p.bought} Lose · Bilanz <span class="${p.net >= 0 ? 'plus' : 'minus'}">${p.net >= 0 ? '+' : ''}${fmt(p.net)}</span></span></div>`;
+  }).join('');
+  $('feed').innerHTML = st.feed.slice().reverse().map(e => e.rebuy ? `<div class="muted">${esc(e.name)} holt neue Chips</div>`
+    : e.win ? `<div class="${e.mult >= 5 ? 'big' : ''}">🎉 ${esc(e.name)}: ${esc(e.sym)}${esc(e.sym)}${esc(e.sym)} auf ${e.price}er-Los → <span class="plus">+${fmt(e.win)}</span></div>`
+    : `<div class="muted">${esc(e.name)}: Niete (${e.price}er-Los)</div>`).join('');
+  // Grosser Gewinn eines anderen: kurz einblenden
+  if (shownFeed === null) shownFeed = st.feedN;
+  if (st.feedN > shownFeed) { st.feed.slice(-(st.feedN - shownFeed)).forEach(e => { if (!e.rebuy && e.mult >= 5 && e.id !== myId) toast(`🎉 ${e.name} rubbelt ${e.sym}${e.sym}${e.sym}: +${fmt(e.win)} Chips!`); }); shownFeed = st.feedN; }
+}
+function toast(t) {
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
+  d.animate([{opacity: 0, transform: 'translate(-50%,-12px)'}, {opacity: 1, transform: 'translate(-50%,0)', offset: .1}, {opacity: 1, offset: .85}, {opacity: 0}], {duration: reduce() ? 2500 : 3500}).onfinish = () => d.remove();
+}
+
+/* ---------- Knöpfe ---------- */
+$('buyBtn').onclick = () => { if (tk && !finished) return; send({t: 'buy', price}); };
+$('rebuyBtn').onclick = () => send({t: 'rebuy'});
+$('joinBtn').onclick = join;
+$('codeIn').onkeydown = e => { if (e.key === 'Enter') join(); };
+$('hostBtn').onclick = hostCreate;
+$('resumeBtn').onclick = hostResume;
+$('inviteBtn').onclick = () => FG.invite(code, $('inviteBtn'));
+$('leaveBtn').onclick = () => { try { peer && peer.destroy(); } catch {} location.href = FG.ROOT + 'index.html'; };
+addEventListener('beforeunload', e => { if (isHost && st && st.players.length > 1) { e.preventDefault(); e.returnValue = ''; } });
+
+const c0 = FG.codeFrom(location.hash) || FG.codeFrom(location.pathname);
+if (location.hash === '#host' && $('nameIn').value.trim() && window.Peer) { history.replaceState(null, '', location.pathname + location.search); hostCreate(); }
+else if (c0) { $('codeIn').value = c0; if ($('nameIn').value.trim()) join(); else say('startMsg', 'Gib deinen Namen ein und tippe auf Beitreten.'); }
+}
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="ui.css?v=1796655482">
+<link rel="stylesheet" href="ui.css?v=1796655991">
 <style>
 /* Startseite: iOS-Aufbau mit Tab-Leiste (Spiele, Beitreten, Profil). */
 body{min-height:100dvh}
@@ -25,6 +25,11 @@ body{min-height:100dvh}
 .game{background:var(--bg2);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
 .art{height:168px;position:relative;display:grid;place-items:center;overflow:hidden}
 .art.poker{background:radial-gradient(120% 90% at 50% 30%,#1f9a5a,#0d6136 60%,#08421f)}
+.art.rubbel{background:linear-gradient(150deg,#fff3c4,#f6d77a 40%,#e9b949 75%,#f8e29a)}
+.art.rubbel .rl{display:grid;grid-template-columns:repeat(3,44px);gap:6px;padding:8px;background:#fffaf0;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.25);transform:rotate(-4deg)}
+.art.rubbel .rl span{height:44px;border-radius:8px;background:#fff;display:grid;place-items:center;font:800 28px/1 var(--round);color:#d0021b;box-shadow:inset 0 0 0 1.5px #eadfc6}
+.art.rubbel .rl span:last-child{color:#e0a100}
+.art.rubbel .rl .cov{background:linear-gradient(135deg,#d9dde2,#aab1ba 50%,#eef1f4)}
 .art.wett{background:radial-gradient(120% 90% at 50% 30%,#3a6fd0,#1b3f86 60%,#0f2554)}
 .art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.18))}
 .pc{position:absolute;width:64px;height:90px;border-radius:9px;background:#fff;color:#111;display:grid;place-items:center;font:700 30px/1 var(--round);box-shadow:0 10px 24px rgba(0,0,0,.35)}
@@ -93,6 +98,12 @@ body{min-height:100dvh}
         </div>
         <div class="gbody"><div class="t"><div class="gmeta">3–8 Spieler</div><h2>Wettbüro</h2><p>Zwei duellieren sich am Handy, alle anderen wetten.</p></div><button class="btn pill" data-new="W">Eröffnen</button></div>
       </article>
+      <article class="game">
+        <div class="art rubbel" aria-hidden="true">
+          <div class="rl"><span>7</span><span class="cov"></span><span>7</span><span class="cov"></span><span>7</span><span>★</span></div>
+        </div>
+        <div class="gbody"><div class="t"><div class="gmeta">1–12 Spieler</div><h2>Rubbellos</h2><p>Lose freirubbeln, live sehen, wer abräumt.</p></div><button class="btn pill" data-new="R">Eröffnen</button></div>
+      </article>
     </div>
   </section>
 
@@ -146,8 +157,8 @@ body{min-height:100dvh}
   <button class="btn join-btn" id="sheetBtn">Weiter</button>
 </div>
 
-<script src="turn-config.js?v=1796655482"></script>
-<script src="common.js?v=1796655482"></script>
+<script src="turn-config.js?v=1796655991"></script>
+<script src="common.js?v=1796655991"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
