@@ -1,14 +1,15 @@
 /* Gemeinsame Helfer für alle Mini-Games: Codes, Einladungslinks, App-Links, Teilen. */
 window.FG = (() => {
-  const SITE = 'https://pokrerrunde.netlify.app';
+  const SITE = 'https://elisagiuriato14-svg.github.io/Pokrerrunde';
+  const ROOT = (() => { try { return new URL('.', document.currentScript.src).href; } catch { return location.origin + '/'; } })();
   const C = window.Capacitor;
   const IS_APP = !!(C && C.isNativePlatform && C.isNativePlatform());
-  const GAMES = { P: { page: '/poker/index.html', name: 'Poker' }, W: { page: '/wett/index.html', name: 'Wettbüro' } };
+  const GAMES = { P: { page: ROOT + 'poker/index.html', name: 'Poker' }, W: { page: ROOT + 'wett/index.html', name: 'Wettbüro' } };
   const codeFrom = u => { const m = String(u || '').match(/(?:join\/|#)([A-Za-z0-9]{5})(?![A-Za-z0-9])/); return m ? m[1].toUpperCase() : null; };
   const gameOf = c => GAMES[c && c[0]] || GAMES.P;
   const rand = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
   const newCode = prefix => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = prefix; for (let i = 0; i < 4; i++) c += A[Math.floor(rand() * A.length)]; return c; };
-  const shareLink = c => (IS_APP || !/^https?:$/.test(location.protocol) ? SITE : location.origin) + '/join/' + c;
+  const shareLink = c => (IS_APP || !/^https?:$/.test(location.protocol) ? SITE + '/' : ROOT) + '#' + c;
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   async function invite(c, btn, label) {
     const url = shareLink(c), text = 'Spiel mit mir ' + gameOf(c).name + '! Code ' + c + ' oder Link: ' + url;
@@ -28,5 +29,5 @@ window.FG = (() => {
   if (IS_APP && C.Plugins && C.Plugins.App) {
     C.Plugins.App.addListener('appUrlOpen', e => { const c = codeFrom(e && e.url); if (c) location.href = gameOf(c).page + '#' + c; });
   }
-  return { SITE, IS_APP, GAMES, codeFrom, gameOf, rand, newCode, shareLink, invite, store, PEER_OPTS };
+  return { SITE, ROOT, IS_APP, GAMES, codeFrom, gameOf, rand, newCode, shareLink, invite, store, PEER_OPTS };
 })();

@@ -6,10 +6,10 @@
 <title>Pokerrunde unter Freunden</title>
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon-192.png">
-<link rel="apple-touch-icon" href="/icons/icon-180.png">
-<link rel="stylesheet" href="/ui.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../ui.css">
 <style>
 /* Poker im Apple-Stil: Systemfarben und -schrift rundherum, der grüne Filztisch bleibt die Bühne. */
 :root{--felt:#178a4c;--felt2:#0b5a30;--rim:#1c1c1e;--card:#fff;--cardred:#e0262f;--seat:rgba(255,255,255,.78);--seatink:#000}
@@ -149,7 +149,7 @@ body:has(#codeBox.hide) #leaveBtn{display:none}
 </style>
 </head>
 <body>
-<nav class="nav"><div class="in"><a class="navback" href="/index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Poker</h1><span class="r"><button id="leaveBtn">Verlassen</button></span></div></nav>
+<nav class="nav"><div class="in"><a class="navback" href="../index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Poker</h1><span class="r"><button id="leaveBtn">Verlassen</button></span></div></nav>
 <div class="wrap">
   <div class="code hide" id="codeBox"><b id="codeTxt"></b><button id="copyBtn">Freunde einladen</button></div>
 
@@ -198,11 +198,11 @@ body:has(#codeBox.hide) #leaveBtn{display:none}
     <div class="log" id="log" aria-live="polite"></div>
   </section>
 </div>
-<script src="/peerjs.min.js"></script>
-<script src="/turn-config.js"></script>
-<script src="/common.js"></script>
-<script src="/poker/engine.js"></script>
-<script src="/poker/table.js"></script>
+<script src="../peerjs.min.js"></script>
+<script src="../turn-config.js"></script>
+<script src="../common.js"></script>
+<script src="../poker/engine.js"></script>
+<script src="../poker/table.js"></script>
 <script>
 {
 const E = window.PokerEngine, PT = window.PokerTable;
@@ -225,7 +225,6 @@ let peer = null, conns = new Map(), present = new Map(), hostConn = null, connec
 
 $('fan').innerHTML = ['As','Kh','Qd','Jc','Ts'].map(c => card(c)).join('');
 $('nameIn').value = store.get('poker-name') || '';
-const SITE = 'https://pokrerrunde.netlify.app';
 const IS_APP = FG.IS_APP, codeFrom = FG.codeFrom;
 function openInvite(c) {
   if (!c || code) return;
@@ -241,11 +240,10 @@ if (last && last.code && last.st) { $('resumeBtn').textContent = 'Zurück an Tis
 
 function nameVal() { const n = $('nameIn').value.trim().slice(0, 16); if (!n) { say('startMsg', 'Bitte zuerst einen Namen eingeben.'); return null; } store.set('poker-name', n); return n; }
 function showTable() {
-  if (!IS_APP) history.replaceState(null, '', '/join/' + code);
+  if (!IS_APP) history.replaceState(null, '', location.pathname + location.search + '#' + code);
   $('startView').classList.add('hide'); $('gameView').classList.remove('hide'); $('codeBox').classList.remove('hide');
   $('codeTxt').textContent = code; $('hostBox').classList.toggle('hide', !isHost);
 }
-const shareLink = () => (IS_APP || !/^https?:$/.test(location.protocol) ? SITE : location.origin) + '/join/' + code;
 
 /* ---------- Geber (Host) ---------- */
 function openHostPeer(tries) {
@@ -391,7 +389,7 @@ $('codeIn').onkeydown = e => { if (e.key === 'Enter') join(); };
 $('hostBtn').onclick = hostCreate;
 $('resumeBtn').onclick = hostResume;
 $('copyBtn').onclick = () => FG.invite(code, $('copyBtn'));
-$('leaveBtn').onclick = () => { try { peer && peer.destroy(); } catch {} location.href = '/index.html'; };
+$('leaveBtn').onclick = () => { try { peer && peer.destroy(); } catch {} location.href = FG.ROOT + 'index.html'; };
 $('startGameBtn').onclick = () => {
   const [sb, bb] = $('cfBlinds').value.split('/').map(Number);
   st.cfg.sb = sb; st.cfg.bb = bb;

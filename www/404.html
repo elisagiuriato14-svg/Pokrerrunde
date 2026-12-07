@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Pokerrunde</title>
+<script>
+// Alte Einladungslinks (…/join/CODE) und unbekannte Pfade auf die Startseite umleiten.
+(function () {
+  var p = location.pathname, m = p.match(/^(.*?\/)join\/([A-Za-z0-9]{5})\/?$/);
+  var root = m ? m[1] : (p.match(/^\/[^\/]+\//) || ['/'])[0];
+  location.replace(root + location.search + (m ? '#' + m[2].toUpperCase() : ''));
+})();
+</script></head><body></body></html>

@@ -6,10 +6,10 @@
 <title>Wettbüro – Pokerrunde</title>
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon-192.png">
-<link rel="apple-touch-icon" href="/icons/icon-180.png">
-<link rel="stylesheet" href="/ui.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../ui.css">
 <style>
 /* Wettbüro im Apple-Stil: Navigationsleiste, gruppierte Karten, Seite A gold, Seite B blau. */
 :root{--a:var(--gold);--b:#007aff}
@@ -73,7 +73,7 @@ input{padding:0 14px;border:0;background:var(--bg2);color:var(--label)}
 </style>
 </head>
 <body>
-<nav class="nav"><div class="in"><a class="back" href="/index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Wettbüro</h1><span class="r"><button class="alt" id="leaveBtn" style="background:none;color:var(--red);font-weight:400;padding:0 8px">Verlassen</button></span></div></nav>
+<nav class="nav"><div class="in"><a class="back" href="../index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Wettbüro</h1><span class="r"><button class="alt" id="leaveBtn" style="background:none;color:var(--red);font-weight:400;padding:0 8px">Verlassen</button></span></div></nav>
 <div class="wrap">
   <div class="code hide" id="codeBox"><b id="codeTxt"></b><button id="inviteBtn">Freunde einladen</button></div>
 
@@ -98,10 +98,10 @@ input{padding:0 14px;border:0;background:var(--bg2);color:var(--label)}
     <div class="panel log" id="log" aria-live="polite"></div>
   </section>
 </div>
-<script src="/peerjs.min.js"></script>
-<script src="/turn-config.js"></script>
-<script src="/common.js"></script>
-<script src="/wett/engine.js"></script>
+<script src="../peerjs.min.js"></script>
+<script src="../turn-config.js"></script>
+<script src="../common.js"></script>
+<script src="../wett/engine.js"></script>
 <script>
 {
 const W = window.WettEngine;
@@ -126,7 +126,7 @@ const last = FG.store.get('wett-host');
 if (last && last.code && last.st) { $('resumeBtn').textContent = 'Zurück zu Runde ' + last.code; $('resumeBtn').classList.remove('hide'); }
 const nameVal = () => { const n = $('nameIn').value.trim().slice(0, 16); if (!n) { say('startMsg', 'Bitte zuerst einen Namen eingeben.'); return null; } FG.store.set('poker-name', n); return n; };
 function showGame() {
-  if (!FG.IS_APP) history.replaceState(null, '', '/join/' + code + location.search);
+  if (!FG.IS_APP) history.replaceState(null, '', location.pathname + location.search + '#' + code);
   $('startView').classList.add('hide'); $('gameView').classList.remove('hide'); $('codeBox').classList.remove('hide');
   $('codeTxt').textContent = code; $('hostBox').classList.toggle('hide', !isHost);
 }
@@ -352,7 +352,7 @@ $('codeIn').onkeydown = e => { if (e.key === 'Enter') join(); };
 $('hostBtn').onclick = hostCreate;
 $('resumeBtn').onclick = hostResume;
 $('inviteBtn').onclick = () => FG.invite(code, $('inviteBtn'));
-$('leaveBtn').onclick = () => { try { peer && peer.destroy(); } catch {} location.href = '/index.html'; };
+$('leaveBtn').onclick = () => { try { peer && peer.destroy(); } catch {} location.href = FG.ROOT + 'index.html'; };
 $('rebuyBtn').onclick = () => send({t: 'rebuy'});
 $('startBtn').onclick = () => { st.paused = false; nextRound(); };
 $('pauseBtn').onclick = () => { st.paused = !st.paused; if (!st.paused && st.phase === 'result') setPhaseTimer(1000, nextRound); broadcast(); };
