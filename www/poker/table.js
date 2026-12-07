@@ -52,6 +52,7 @@ window.PokerTable = (() => {
     return Array.from({ length: n }, (_, j) => Math.PI / 2 + (j - c) * step + shift);
   }
 
+  let warnKey = '', warnT = null;
   let stage, prev = null, queue = [], talking = false, voice = false, lastCommentN = null;
   try { voice = localStorage.getItem('poker-voice') === '1'; } catch {}
 
@@ -99,6 +100,8 @@ window.PokerTable = (() => {
     if ((m = line.match(/^Hand #(\d+)/))) return pick(['Neue Hand! Ich teile aus.', 'Karten kommen. Viel Glück!', `Hand Nummer ${m[1]}. Ich mische und teile aus.`]);
     if ((m = line.match(/^(.+?) setzt sich an den Tisch$/))) return `Willkommen, ${m[1]}! Nimm Platz.`;
     if ((m = line.match(/^(.+?) holt neue Chips$/))) return `Frische Chips für ${m[1]}. Auf ein Neues!`;
+    if ((m = line.match(/^(.+?): Zeit abgelaufen$/))) return pick([`Zeit ist um, ${who(m[1])}!`, `${who(m[1])} war zu langsam. Ich mache weiter.`]);
+    if ((m = line.match(/^(.+?) übernimmt als Geber/))) return `${m[1]} ist jetzt Geber. Es geht gleich weiter!`;
     if ((m = line.match(/^(.+?) ist nicht da$/))) return `${m[1]} ist nicht da. Ich werfe für ${m[1]} weg.`;
     return '';
   }
@@ -165,7 +168,7 @@ window.PokerTable = (() => {
       const lab = win ? '+' + fmt(p.won) + (p.hand ? ' · ' + p.hand : '') : p.away ? 'abwesend' : p.chips === 0 && !p.inHand && st.phase !== 'lobby' ? 'ohne Chips' : live ? (p.last || '') : '';
       html += `<div class="seat${turn ? ' turn' : ''}${out ? ' out' : ''}${win ? ' win' : ''}${isMe ? ' self' : ''}" data-seat="${esc(p.id)}" style="left:${seat[0]}%;top:${seat[1]}%">
         ${lab ? `<div class="act${/All-in/.test(lab) ? ' allin' : /Fold/.test(lab) ? ' fold' : ''}">${esc(lab)}</div>` : ''}
-        <div class="av" style="--h:${hue(p.name)}">${esc((p.name || '?')[0].toUpperCase())}</div>
+        <div class="av" style="--h:${hue(p.name)}">${esc((p.name || '?')[0].toUpperCase())}${turn && ctx.turnMs ? `<svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" pathLength="100" style="animation-duration:${ctx.turnMs}ms;animation-delay:-${Math.max(0, Math.min(ctx.turnMs, Date.now() - (ctx.turnStart || Date.now())))}ms"/></svg>` : ''}</div>
         <div class="plate"><div class="nm">${esc(p.name)}${isMe ? ' (du)' : ''}</div><div class="ch">${fmt(p.chips)}</div></div></div>`;
     });
     document.getElementById('seats').innerHTML = html;
@@ -237,11 +240,27 @@ window.PokerTable = (() => {
       say(st.phase === 'lobby' ? 'Willkommen am Tisch! Ich bin Lina und teile heute aus.' : 'Willkommen zurück am Tisch!');
     }
     const turnP = live && st.seats[st.turn];
+    // Lina warnt 10 Sekunden vor Ablauf der Zugzeit
+    const tKey = turnP ? st.handNo + ':' + st.turn + ':' + st.turnAt : '';
+    if (tKey !== warnKey) {
+      warnKey = tKey; clearTimeout(warnT);
+      if (turnP && ctx.turnMs) { const left = ctx.turnMs - (Date.now() - (ctx.turnStart || Date.now()));
+        if (left > 10500) warnT = setTimeout(() => say(turnP.id === myId ? 'Noch 10 Sekunden, du bist dran!' : `Noch 10 Sekunden, ${turnP.name}!`), left - 10000); }
+    }
     const status = document.getElementById('dealerHint');
     if (status) status.textContent = st.phase === 'lobby' ? (ctx.isHost ? 'Wenn alle da sind: Spiel starten.' : 'Der Gastgeber startet, sobald alle da sind.') : done ? (st.paused ? 'Pause' : 'Nächste Hand gleich …') : turnP ? (turnP.id === myId ? 'Du bist am Zug' : turnP.name + ' ist am Zug') : '';
     prev = { code: ctx.code, hand: st.handNo, board: board.length, phase: st.phase, pos,
       bets: Object.fromEntries(st.seats.map(p => [p.id, p.bet || 0])), tot: Object.fromEntries(st.seats.map(p => [p.id, p.total || 0])),
       chips: Object.fromEntries(st.seats.map(p => [p.id, p.chips])), won: Object.fromEntries(st.seats.map(p => [p.id, p.won || 0])), folded: Object.fromEntries(st.seats.map(p => [p.id, !!p.folded])) };
   }
-  return { init, render, say, card };
+  // Emoji-Reaktion über einem Platz
+  function emote(id, e) {
+    if (!stage) return; const seat = stage.querySelector(`[data-seat="${CSS.escape(String(id))}"] .av`); const fx = document.getElementById('fx'); if (!seat || !fx) return;
+    const [x, y] = center(seat), g = document.createElement('div'); g.className = 'emote'; g.textContent = e;
+    g.style.left = (x + (Math.random() * 20 - 10)) + 'px'; g.style.top = y + 'px'; fx.appendChild(g);
+    const a = g.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-120%) scale(1.25)', opacity: 1, offset: .2 },
+      { transform: 'translate(-50%,-260%) scale(1)', opacity: 1, offset: .75 }, { transform: 'translate(-50%,-330%) scale(.9)', opacity: 0 }], { duration: reduce() ? 1200 : 2200, easing: 'ease-out' });
+    a.onfinish = () => g.remove();
+  }
+  return { init, render, say, card, emote };
 })();

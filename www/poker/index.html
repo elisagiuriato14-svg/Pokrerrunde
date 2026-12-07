@@ -9,7 +9,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
-<link rel="stylesheet" href="../ui.css?v=1796654689">
+<link rel="stylesheet" href="../ui.css?v=1796655482">
 <style>
 /* Poker im Apple-Stil: Systemfarben und -schrift rundherum, der grüne Filztisch bleibt die Bühne. */
 :root{--felt:#178a4c;--felt2:#0b5a30;--rim:#1c1c1e;--card:#fff;--cardred:#e0262f;--seat:rgba(255,255,255,.78);--seatink:#000}
@@ -141,6 +141,12 @@ body:has(#codeBox.hide) #leaveBtn{display:none}
 .flyer{position:absolute;display:flex;--w:3.3cqw}
 .stage.narrow .flyer{--w:6.6cqw}
 @media(prefers-reduced-motion:no-preference){.seat.turn .av{animation:tpulse 1.4s ease-in-out infinite}@keyframes tpulse{50%{box-shadow:0 0 0 .9cqw color-mix(in srgb,var(--gold) 20%,transparent),0 0 3cqw var(--gold)}}}
+.emo{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.emo button{min-height:38px;height:38px;padding:0 10px;border-radius:99px;background:var(--fill);font-size:20px;line-height:1}
+.av .ring{position:absolute;inset:-14%;width:128%;height:128%;transform:rotate(-90deg);pointer-events:none;overflow:visible}
+.av .ring circle{fill:none;stroke:var(--gold-hi,#f2c94c);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0;animation-name:tdrain;animation-timing-function:linear;animation-fill-mode:forwards}
+@keyframes tdrain{0%{stroke-dashoffset:0}66%{stroke:var(--gold-hi,#f2c94c)}76%,100%{stroke:#ff453a}100%{stroke-dashoffset:100}}
+.emote{position:absolute;transform:translate(-50%,-50%);font-size:clamp(28px,4.5cqw,54px);line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));pointer-events:none}
 </style>
 </head>
 <body>
@@ -181,6 +187,7 @@ body:has(#codeBox.hide) #leaveBtn{display:none}
         <div class="raise"><input type="range" id="rSl" aria-label="Erhöhung"><input type="number" id="rIn" aria-label="Erhöhen auf"><button id="raiseBtn">Erhöhen</button></div>
         <div class="row small"><button class="alt" data-p="min">Min</button><button class="alt" data-p="half">½ Pot</button><button class="alt" data-p="pot">Pot</button></div>
       </div>
+      <div class="emo" id="emoBar" aria-label="Reaktionen"><button type="button" data-emo="😂" aria-label="Reaktion 😂">😂</button><button type="button" data-emo="🔥" aria-label="Reaktion 🔥">🔥</button><button type="button" data-emo="😱" aria-label="Reaktion 😱">😱</button><button type="button" data-emo="🤡" aria-label="Reaktion 🤡">🤡</button><button type="button" data-emo="👏" aria-label="Reaktion 👏">👏</button><button type="button" data-emo="😎" aria-label="Reaktion 😎">😎</button></div>
       <div class="acts hide" id="waitBox"><div id="waitTxt" class="muted"></div><div class="row"><button class="alt hide" id="rebuyBtn">Neue Chips holen</button></div></div>
     </div>
     <div class="host hide" id="hostBox">
@@ -194,10 +201,10 @@ body:has(#codeBox.hide) #leaveBtn{display:none}
   </section>
 </div>
 <script src="../peerjs.min.js"></script>
-<script src="../turn-config.js?v=1796654689"></script>
-<script src="../common.js?v=1796654689"></script>
-<script src="../poker/engine.js?v=1796654689"></script>
-<script src="../poker/table.js?v=1796654689"></script>
+<script src="../turn-config.js?v=1796655482"></script>
+<script src="../common.js?v=1796655482"></script>
+<script src="../poker/engine.js?v=1796655482"></script>
+<script src="../poker/table.js?v=1796655482"></script>
 <script>
 {
 const E = window.PokerEngine, PT = window.PokerTable;
@@ -211,7 +218,8 @@ const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catc
 const rand = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
 const say = (el, t) => { $(el).textContent = t || ''; };
 const PREFIX = 'pokerrunde-fs-';
-let fails = 0, openT = null;
+let fails = 0, openT = null, lastSeen = 0, lostAt = 0, skew = 0, lastEmo = 0;
+const TURN_MS = 30000, EMOS = ['😂','🔥','😱','🤡','👏','😎'];
 
 let myId = store.get('poker-id');
 if (!myId) { myId = Array.from({length: 16}, () => Math.floor(rand() * 36).toString(36)).join(''); store.set('poker-id', myId); }
@@ -241,7 +249,7 @@ function showTable() {
 }
 
 /* ---------- Geber (Host) ---------- */
-function openHostPeer(tries) {
+function openHostPeer(tries, fallback) {
   peer = new Peer(PREFIX + code.toLowerCase(), FG.PEER_OPTS);
   peer.on('open', () => { connected = true; say('gameMsg', ''); render(); });
   peer.on('connection', conn => {
@@ -252,7 +260,8 @@ function openHostPeer(tries) {
   peer.on('error', e => {
     if (e.type === 'unavailable-id') {
       peer.destroy();
-      if (tries > 0) { say('gameMsg', 'Der Tisch wird wieder geöffnet …'); setTimeout(() => openHostPeer(tries - 1), 5000); }
+      if (tries > 0) { say('gameMsg', 'Der Tisch wird wieder geöffnet …'); setTimeout(() => openHostPeer(tries - 1, fallback), 5000); }
+      else if (fallback) becomePlayer();
       else say('gameMsg', 'Dieser Tischcode ist noch belegt. Eröffne einen neuen Tisch.');
     } else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') say('gameMsg', 'Keine Verbindung zum Vermittlungsserver. Internet prüfen und neu laden.');
   });
@@ -268,11 +277,39 @@ function hostCreate() {
 function hostResume() {
   const s = store.get('poker-host'); if (!s || !window.Peer) return;
   code = s.code; st = s.st; sec = s.sec; isHost = true;
-  if (E.STREETS.includes(st.phase) && (!sec || sec.hand !== st.handNo)) { st.seats.forEach(p => { p.chips += p.total; p.total = 0; p.bet = 0; }); st.phase = 'done'; st.turn = -1; }
-  showTable(); openHostPeer(8); render(); scheduleNext();
+  refundHand();
+  showTable(); openHostPeer(2, true); render(); scheduleNext();
+}
+function refundHand() {
+  if (E.STREETS.includes(st.phase) && (!sec || sec.hand !== st.handNo)) { st.seats.forEach(p => { p.chips += p.total; p.total = 0; p.bet = 0; p.show = null; p.won = 0; }); st.phase = 'done'; st.turn = -1; st.pot = 0; st.winners = []; }
+}
+// Geber-Übergabe: Reihenfolge der Nachfolger = Sitzordnung nach dem Geber, nur wer zuletzt verbunden war
+function successorRank() {
+  if (!st || !st.online) return -1;
+  const n = st.seats.length, h = Math.max(0, st.seats.findIndex(p => p.id === st.hostId)), list = [];
+  for (let k = 1; k <= n; k++) { const p = st.seats[(h + k) % n]; if (p && p.id !== st.hostId && st.online.includes(p.id)) list.push(p.id); }
+  return list.indexOf(myId);
+}
+function takeOver() {
+  clearTimeout(retryT); clearTimeout(openT);
+  try { hostConn && hostConn.close(); } catch {} hostConn = null;
+  try { peer && peer.destroy(); } catch {}
+  isHost = true; sec = null; conns = new Map(); present = new Map(); lostAt = 0; skew = 0;
+  const me = st.seats.find(p => p.id === myId), old = st.seats.find(p => p.id === st.hostId);
+  st.hostId = myId; refundHand();
+  st.log.push((me ? me.name : 'Jemand') + ' übernimmt als Geber' + (old ? ' (' + old.name + ' ist weg)' : '')); st.logN = (st.logN || 0) + 1;
+  $('hostBox').classList.remove('hide');
+  say('gameMsg', 'Der Geber ist weg. Du bist jetzt der Geber: lass diese Seite offen.');
+  persist(); openHostPeer(6, true); render(); scheduleNext();
+}
+function becomePlayer() {
+  isHost = false; clearTimeout(nextT); $('hostBox').classList.add('hide');
+  say('gameMsg', 'Ein anderer Spieler ist jetzt Geber. Du spielst normal weiter.');
+  startPlayer();
 }
 function persist() { store.set('poker-host', {code, st, sec}); }
 function broadcast() {
+  st.online = [myId, ...present.keys()]; st.now = Date.now();
   persist();
   for (const [id, c] of conns) {
     const seat = st.seats.find(p => p.id === id);
@@ -281,6 +318,7 @@ function broadcast() {
   }
   render();
 }
+function relayEmo(id, e) { for (const c of conns.values()) try { c.send({t: 'emo', id, e}); } catch {} PT.emote(id, e); }
 function onHostData(conn, d) {
   if (!d || typeof d !== 'object') return;
   if (d.t === 'hello') {
@@ -296,6 +334,7 @@ function onHostData(conn, d) {
   }
   const id = conn.pid; if (!id) return;
   const seat = st.seats.find(p => p.id === id); if (!seat) return;
+  if (d.t === 'emo' && EMOS.includes(d.e) && Date.now() - (conn.emoAt || 0) > 900) { conn.emoAt = Date.now(); relayEmo(id, d.e); return; }
   if (d.t === 'act' && d.h === st.handNo) { if (doAct(id, d)) broadcast(); }
   if (d.t === 'rebuy' && seat.chips === 0 && !seat.inHand) { seat.chips = st.cfg.start; st.log.push(seat.name + ' holt neue Chips'); st.logN = (st.logN || 0) + 1; broadcast(); }
 }
@@ -321,15 +360,19 @@ setInterval(() => {
   if (!isHost || !st || !E.STREETS.includes(st.phase)) return;
   const p = st.seats[st.turn]; if (!p) return;
   const long = Date.now() - (st.turnAt || 0);
-  $('skipBtn').classList.toggle('hide', !(long > 45000 && p.id !== myId));
-  if (p.id !== myId && !present.has(p.id) && long > 15000) { st.log.push(p.name + ' ist nicht da'); st.logN = (st.logN || 0) + 1; if (doAct(p.id, {ty: 'fold'})) broadcast(); }
-}, 3000);
+  $('skipBtn').classList.add('hide');
+  if (p.id !== myId && !present.has(p.id) && long > 15000) { st.log.push(p.name + ' ist nicht da'); st.logN = (st.logN || 0) + 1; if (doAct(p.id, {ty: 'fold'})) broadcast(); return; }
+  if (long > TURN_MS + 400) { const free = st.cur - p.bet <= 0; st.log.push(p.name + ': Zeit abgelaufen'); st.logN = (st.logN || 0) + 1; if (doAct(p.id, {ty: free ? 'call' : 'fold'})) broadcast(); }
+}, 1000);
 
 /* ---------- Spieler ---------- */
 function join() {
   const n = nameVal(); const c = $('codeIn').value.trim().toUpperCase(); if (!n || !window.Peer) return;
   if (!/^[A-Z0-9]{5}$/.test(c)) { say('startMsg', 'Der Code hat 5 Zeichen.'); return; }
   code = c; isHost = false; showTable(); say('gameMsg', 'Verbinde mit dem Tisch …');
+  startPlayer();
+}
+function startPlayer() {
   peer = new Peer(FG.PEER_OPTS);
   peer.on('open', connectHost);
   peer.on('disconnected', () => { setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000); });
@@ -338,7 +381,13 @@ function join() {
     else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') say('gameMsg', 'Keine Verbindung zum Vermittlungsserver. Internet prüfen.');
   });
 }
-function retry() { clearTimeout(retryT); retryT = setTimeout(connectHost, 4000); }
+function retry() {
+  clearTimeout(retryT);
+  // Geber weg? Der nächste in der Sitzreihe übernimmt (gestaffelt, falls der erste auch weg ist).
+  const r = successorRank();
+  if (lostAt && r >= 0 && Date.now() - lostAt > 7000 + r * 9000) { takeOver(); return; }
+  retryT = setTimeout(connectHost, 4000);
+}
 function connectHost() {
   if (hostConn) try { hostConn.close(); } catch {}
   const c = peer.connect(PREFIX + code.toLowerCase(), {reliable: true});
@@ -353,12 +402,21 @@ function connectHost() {
     try { c.close(); } catch {}
     retry();
   }, 15000);
-  c.on('open', () => { clearTimeout(openT); fails = 0; connected = true; everConnected = true; say('gameMsg', ''); c.send({t: 'hello', id: myId, name: $('nameIn').value.trim().slice(0, 16)}); });
-  c.on('data', d => { if (d && d.t === 'state') { st = d.st; myHole = d.hole; render(); } });
-  c.on('error', () => { if (hostConn === c) { connected = false; retry(); } });
-  c.on('close', () => { if (hostConn !== c) return; connected = false; if (everConnected) say('gameMsg', 'Verbindung zum Geber unterbrochen. Neuer Versuch …'); render(); retry(); });
+  c.on('open', () => { clearTimeout(openT); fails = 0; lostAt = 0; lastSeen = Date.now(); connected = true; everConnected = true; say('gameMsg', ''); c.send({t: 'hello', id: myId, name: $('nameIn').value.trim().slice(0, 16)}); });
+  c.on('data', d => { if (hostConn === c) lastSeen = Date.now(); if (d && d.t === 'state') { st = d.st; myHole = d.hole; if (st.now) skew = Date.now() - st.now; render(); } else if (d && d.t === 'emo' && EMOS.includes(d.e)) PT.emote(d.id, d.e); });
+  c.on('error', () => { if (hostConn === c) { connected = false; if (everConnected && !lostAt) lostAt = Date.now(); retry(); } });
+  c.on('close', () => { if (hostConn !== c) return; connected = false; if (everConnected && !lostAt) lostAt = Date.now(); if (everConnected) say('gameMsg', 'Verbindung zum Geber unterbrochen. Neuer Versuch …'); render(); retry(); });
 }
 
+// Lebenszeichen: Geber pingt, Spieler merken so schnell, wenn der Geber weg ist
+setInterval(() => {
+  if (isHost) { for (const c of conns.values()) try { c.send({t: 'ping'}); } catch {} return; }
+  if (hostConn && connected && Date.now() - lastSeen > 8000) {
+    const c = hostConn; connected = false; if (!lostAt) lostAt = Date.now(); hostConn = null;
+    try { c.close(); } catch {}
+    say('gameMsg', 'Verbindung zum Geber unterbrochen. Neuer Versuch …'); render(); retry();
+  }
+}, 2500);
 /* ---------- Aktionen ---------- */
 function send(ty, am) {
   if (!st) return;
@@ -379,6 +437,10 @@ document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
   v = Math.max(min, Math.min(max, v)); $('rIn').value = v; $('rSl').value = v;
 });
 $('rebuyBtn').onclick = () => { if (isHost) { const me = mySeat(); if (me && !me.inHand && me.chips === 0) { me.chips = st.cfg.start; broadcast(); } return; } if (hostConn) hostConn.send({t: 'rebuy'}); };
+document.querySelectorAll('[data-emo]').forEach(b => b.onclick = () => {
+  const e = b.dataset.emo; if (!st || !mySeat() || Date.now() - lastEmo < 1000) return; lastEmo = Date.now();
+  if (isHost) relayEmo(myId, e); else if (hostConn && connected) hostConn.send({t: 'emo', e});
+});
 $('joinBtn').onclick = join;
 $('codeIn').onkeydown = e => { if (e.key === 'Enter') join(); };
 $('hostBtn').onclick = hostCreate;
@@ -409,7 +471,8 @@ function render() {
   const showHole = me && me.inHand && live ? hole : me && me.show ? me.show : null;
   $('myCards').innerHTML = showHole ? showHole.map(c => card(c)).join('') : card('?') + card('?');
   $('myHand').textContent = showHole && (live || st.phase === 'done') && st.board.length >= 3 ? 'Du hast: ' + E.best(showHole.concat(st.board)).name : !me ? (st.seats.length >= 8 ? 'Der Tisch ist voll. Du schaust zu.' : 'Du wirst gleich hingesetzt …') : '';
-  PT.render(st, {myId, myHole: hole, streets: E.STREETS, isHost, code});
+  PT.render(st, {myId, myHole: hole, streets: E.STREETS, isHost, code, turnStart: (st.turnAt || 0) + (isHost ? 0 : skew), turnMs: TURN_MS});
+  $('emoBar').classList.toggle('hide', !me);
   const myTurn = live && tp && tp.id === myId && me && !me.folded;
   $('acts').classList.toggle('hide', !myTurn); $('waitBox').classList.toggle('hide', !!myTurn);
   if (myTurn) {
