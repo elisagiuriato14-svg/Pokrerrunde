@@ -13,9 +13,10 @@
     cupid:  { name: 'Amor',        team: 'village', ic: '💘', tip: 'Verliebt in der ersten Nacht zwei Spieler. Stirbt einer, stirbt der andere vor Kummer.' },
     guard:  { name: 'Leibwächter', team: 'village', ic: '🛡️', tip: 'Beschützt jede Nacht einen Spieler vor den Wölfen, nie zweimal hintereinander denselben.' },
     girl:   { name: 'Blinzelmädchen', team: 'village', ic: '👀', tip: 'Darf nachts blinzeln und sieht dann vielleicht einen Werwolf. Wird sie erwischt (1 zu 4), stirbt sie. Die Wölfe wetten darauf, wer sie ist.' },
+    sleeper:{ name: 'Sharaflose Binit', team: 'village', ic: '🛏️', tip: 'Schläft jede Nacht bei jemand anderem. Greifen die Wölfe ihr eigenes Haus an, ist sie nicht da. Schläft sie beim Opfer oder bei einem Werwolf, stirbt sie.' },
     idiot:  { name: 'Dorftrottel', team: 'village', ic: '🤪', tip: 'Wird er rausgewählt, lacht das Dorf nur. Er überlebt, darf aber nicht mehr abstimmen.' }
   };
-  const SPECIALS = ['seer', 'witch', 'hunter', 'girl', 'cupid', 'guard', 'idiot'];
+  const SPECIALS = ['seer', 'witch', 'hunter', 'girl', 'cupid', 'guard', 'idiot', 'sleeper'];
   const PTS = { win: 3, lose: -1, alive: 1 }; // Punkte pro Runde: Sieg, Niederlage, Bonus fürs Überleben
   const CATCH = 0.25; // Wahrscheinlichkeit, dass das Blinzelmädchen erwischt wird
   const MIN = 4, MAX = 16, STAKES = [10, 25, 50, 100];
@@ -24,7 +25,7 @@
   const wolvesFor = n => n <= 6 ? 1 : n <= 11 ? 2 : 3;
   function newRoom(cfg) {
     return {
-      cfg: Object.assign({ start: 1000, chat: true, talk: 180, roles: { seer: true, witch: true, hunter: true, girl: true, cupid: true, guard: true, idiot: true } }, cfg || {}),
+      cfg: Object.assign({ start: 1000, chat: true, talk: 180, roles: { seer: true, witch: true, hunter: true, girl: true, cupid: true, guard: true, idiot: true, sleeper: true } }, cfg || {}),
       players: [], phase: 'lobby', round: 0, night: 0, until: 0,
       acts: {}, votes: {}, wolfVictim: null, potions: { heal: true, poison: true }, lastGuard: null, guarded: null, witchUse: null,
       hunterQ: [], after: null, news: [], winner: null,
@@ -46,7 +47,7 @@
     if (typeof c.chat === 'boolean') st.cfg.chat = c.chat;
     if ([60, 120, 180, 300].includes(c.talk)) st.cfg.talk = c.talk;
     if (c.roles) for (const r of SPECIALS) if (typeof c.roles[r] === 'boolean') st.cfg.roles[r] = c.roles[r];
-    if (st.cfg.roles.girl === undefined) st.cfg.roles.girl = true;
+    for (const r of SPECIALS) if (st.cfg.roles[r] === undefined) st.cfg.roles[r] = true;
   }
   // Rollenliste für n Spieler: Wölfe, dann Spezialrollen in fester Reihenfolge, Rest Dorfbewohner (mind. einer, ab 6 Spielern)
   function roleList(cfg, n) {
@@ -88,6 +89,7 @@
       case 'guard': return 'guard';
       case 'cupid': return st.night === 1 ? 'cupid' : 'sleep';
       case 'girl': return 'girl';
+      case 'sleeper': return 'sleeper';
       default: return 'sleep';
     }
   }
@@ -103,6 +105,7 @@
     if (!tg || !tg.alive) return { error: 'Wähle einen lebenden Spieler.' };
     if (task === 'wolf' && tg.role === 'wolf') return { error: 'Das ist ein Rudelmitglied.' };
     if (task === 'seer' && tg.id === id) return { error: 'Schau in eine andere Seele.' };
+    if (task === 'sleeper' && tg.id === id) return { error: 'Heute Nacht schläfst du auswärts.' };
     if (task === 'guard' && tg.id === st.lastGuard) return { error: 'Denselben nicht zweimal hintereinander.' };
     if (task === 'seer') {
       if (st.acts[id]) return { error: 'Du hast heute Nacht schon geschaut.' };
@@ -153,7 +156,14 @@
     if (u.heal) st.potions.heal = false;
     if (u.poison) st.potions.poison = false;
     const v = st.wolfVictim && P(st, st.wolfVictim);
-    if (v && v.alive && st.guarded !== v.id && !u.heal) kill(st, v.id, 'wolf', dead);
+    // Sharaflose Binit: nicht zu Hause, aber in Gefahr beim Opfer oder bei einem Wolf
+    const sl = alive(st).find(p => p.role === 'sleeper'), host = sl && st.acts[sl.id] && P(st, st.acts[sl.id].target);
+    const attacked = v && v.alive && st.guarded !== v.id && !u.heal;
+    if (attacked && !(sl && v.id === sl.id && host)) kill(st, v.id, 'wolf', dead);
+    if (sl && sl.alive && host) {
+      if (host.role === 'wolf') kill(st, sl.id, 'wolfhouse', dead);
+      else if (attacked && v.id === host.id) kill(st, sl.id, 'guest', dead);
+    }
     if (u.poison && P(st, u.poison).alive) kill(st, u.poison, 'poison', dead);
     if (st.caught && P(st, st.caught).alive) kill(st, st.caught, 'caught', dead);
     st.news = dead.length ? dead.map(d => newsLine(st, d)) : ['Wunder! Heute Nacht ist niemand gestorben.'];
@@ -162,9 +172,9 @@
     if (st.night === 1 && lovers.length) st.news.push('Amor hat zwei Herzen verbunden. Die beiden wissen es.');
     st.phase = 'dawn'; st.until = now + T.news; st.after = 'day';
   }
-  const DEATH = { wolf: 'wurde von den Werwölfen gerissen', poison: 'wurde vergiftet', vote: 'wurde vom Dorf hingerichtet', grief: 'stirbt vor Kummer um die grosse Liebe', shot: 'wurde vom Jäger erschossen', caught: 'wurde beim Blinzeln von den Werwölfen erwischt' };
+  const DEATH = { wolf: 'wurde von den Werwölfen gerissen', poison: 'wurde vergiftet', vote: 'wurde vom Dorf hingerichtet', grief: 'stirbt vor Kummer um die grosse Liebe', shot: 'wurde vom Jäger erschossen', caught: 'wurde beim Blinzeln von den Werwölfen erwischt', wolfhouse: 'hat ausgerechnet bei einem Werwolf übernachtet und wurde gefressen', guest: 'war beim Opfer zu Gast und wurde gleich mitgerissen' };
   function newsLine(st, d) { const p = P(st, d.id); return `${p.name} ${DEATH[d.cause]}. ${p.name} war ${art(p.role)} ${ROLES[p.role].name}.`; }
-  const art = r => ['seer', 'witch'].includes(r) ? 'die' : r === 'girl' ? 'das' : 'der';
+  const art = r => ['seer', 'witch', 'sleeper'].includes(r) ? 'die' : r === 'girl' ? 'das' : 'der';
   function kill(st, id, cause, out) {
     const p = P(st, id); if (!p || !p.alive) return;
     p.alive = false; out.push({ id, cause });

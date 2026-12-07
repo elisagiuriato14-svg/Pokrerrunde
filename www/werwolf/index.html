@@ -8,7 +8,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
-<link rel="stylesheet" href="../ui.css?v=1796700002">
+<link rel="stylesheet" href="../ui.css?v=1796700003">
 <style>
 /* Werwolf: düsteres Dorf bei Nacht, heller Tag. Knöpfe und Listen im App-Stil, Farben je nach Tageszeit. */
 body{min-height:100dvh;overflow-x:clip;transition:background-color .8s,color .8s}
@@ -162,9 +162,9 @@ body.day .sky .far{fill:#9fb98a}body.day .sky .near{fill:#5f7d4d}body.day .sky .
   </section>
 </div>
 <script src="../peerjs.min.js"></script>
-<script src="../turn-config.js?v=1796700002"></script>
-<script src="../common.js?v=1796700002"></script>
-<script src="engine.js?v=1796700002"></script>
+<script src="../turn-config.js?v=1796700003"></script>
+<script src="../common.js?v=1796700003"></script>
+<script src="engine.js?v=1796700003"></script>
 <script>
 {
 const E = window.WerwolfEngine, R = E.ROLES;
@@ -175,7 +175,7 @@ const fmt = n => Number(n || 0).toLocaleString('de-CH');
 const fx = n => String(n).replace('.', ',');
 const PREFIX = 'pokerrunde-fs-';
 const RBG = { wolf: 'radial-gradient(circle at 50% 30%,#7a1f1f,#2b0707)', villager: 'radial-gradient(circle at 50% 30%,#6b5a2e,#2a2210)', seer: 'radial-gradient(circle at 50% 30%,#5b3c9e,#1d1140)', witch: 'radial-gradient(circle at 50% 30%,#2f7a4b,#0b2a17)',
-  hunter: 'radial-gradient(circle at 50% 30%,#7a5a2a,#2a1a07)', girl: 'radial-gradient(circle at 50% 30%,#3f8a8f,#0b2a2d)', cupid: 'radial-gradient(circle at 50% 30%,#b4436d,#3d0b1f)', guard: 'radial-gradient(circle at 50% 30%,#2f5d8f,#0b1d33)', idiot: 'radial-gradient(circle at 50% 30%,#b07b1c,#3a2404)' };
+  hunter: 'radial-gradient(circle at 50% 30%,#7a5a2a,#2a1a07)', girl: 'radial-gradient(circle at 50% 30%,#3f8a8f,#0b2a2d)', sleeper: 'radial-gradient(circle at 50% 30%,#8a4f9e,#2a0f33)', cupid: 'radial-gradient(circle at 50% 30%,#b4436d,#3d0b1f)', guard: 'radial-gradient(circle at 50% 30%,#2f5d8f,#0b1d33)', idiot: 'radial-gradient(circle at 50% 30%,#b07b1c,#3a2404)' };
 
 let myId = FG.store.get('poker-id');
 if (!myId) { myId = Array.from({length: 16}, () => Math.floor(FG.rand() * 36).toString(36)).join(''); FG.store.set('poker-id', myId); }
@@ -357,6 +357,9 @@ function renderAct() {
     } else if (me.task === 'seer') {
       h = done ? `<h3>🔮 Deine Vision</h3><p>${esc(nm(act.target))} ist <b>${roleTxt((me.seen || []).slice(-1)[0].role)}</b>.</p><p class="muted small">Schliess die Augen und warte auf den Morgen.</p>`
         : `<h3>🔮 In wessen Seele willst du blicken?</h3>` + pickGrid({ids: living(), chosen: [], disabled: id => id === me.id});
+    } else if (me.task === 'sleeper') {
+      h = `<h3>🛏️ Bei wem schläfst du heute?</h3><p class="muted small" style="margin:0">Greifen die Wölfe dein Haus an, bist du weg. Aber beim Opfer oder bei einem Werwolf stirbst du.</p>` +
+        pickGrid({ids: living(), chosen: act.target ? [act.target] : [], disabled: id => id === me.id});
     } else if (me.task === 'guard') {
       h = `<h3>🛡️ Wen beschützt du heute Nacht?</h3><p class="muted small" style="margin:0">Nicht zweimal hintereinander denselben.</p>` +
         pickGrid({ids: living(), chosen: act.target ? [act.target] : [], disabled: id => id === me.lastGuard});
