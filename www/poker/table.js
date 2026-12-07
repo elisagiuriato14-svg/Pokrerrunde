@@ -86,7 +86,7 @@ window.PokerTable = (() => {
   }
   function ghost(html, from, to, opt = {}) {
     if (reduce()) return; const fx = document.getElementById('fx'); if (!fx) return;
-    const g = document.createElement('div'); g.className = 'ghost ' + (opt.cls || ''); g.innerHTML = html;
+    const g = document.createElement('div'); g.className = 'flyer ' + (opt.cls || ''); g.innerHTML = html;
     g.style.left = from[0] + 'px'; g.style.top = from[1] + 'px'; fx.appendChild(g);
     const a = g.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: `translate(calc(-50% + ${to[0] - from[0]}px),calc(-50% + ${to[1] - from[1]}px)) ${opt.endT || ''}`, opacity: opt.fade ? 0 : 1 }],
       { duration: opt.dur || 520, delay: opt.delay || 0, easing: 'cubic-bezier(.35,.1,.2,1)', fill: 'both' });
