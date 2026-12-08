@@ -4,7 +4,7 @@ window.FG = (() => {
   const ROOT = (() => { try { return new URL('.', document.currentScript.src).href; } catch { return location.origin + '/'; } })();
   const C = window.Capacitor;
   const IS_APP = !!(C && C.isNativePlatform && C.isNativePlatform());
-  const GAMES = { P: { page: ROOT + 'poker/index.html', name: 'Poker' }, W: { page: ROOT + 'wett/index.html', name: 'Wettbüro' }, R: { page: ROOT + 'rubbel/index.html', name: 'Rubbellos' }, M: { page: ROOT + 'werwolf/index.html', name: 'Werwolf' } };
+  const GAMES = { P: { page: ROOT + 'poker/index.html', name: 'Poker' }, W: { page: ROOT + 'wett/index.html', name: 'Wettbüro' }, R: { page: ROOT + 'rubbel/index.html', name: 'Rubbellos' }, M: { page: ROOT + 'werwolf/index.html', name: 'Werwolf' }, T: { page: ROOT + 'rennen/index.html', name: 'Tierrennen' } };
   const codeFrom = u => { const m = String(u || '').match(/(?:join\/|#)([A-Za-z0-9]{5})(?![A-Za-z0-9])/); return m ? m[1].toUpperCase() : null; };
   const gameOf = c => GAMES[c && c[0]] || GAMES.P;
   const rand = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };

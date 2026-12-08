@@ -31,6 +31,11 @@ body{min-height:100dvh}
 .art.rubbel .rl span:last-child{color:#e0a100}
 .art.rubbel .rl .cov{background:linear-gradient(135deg,#d9dde2,#aab1ba 50%,#eef1f4)}
 .art.wett{background:radial-gradient(120% 90% at 50% 30%,#3a6fd0,#1b3f86 60%,#0f2554)}
+.art.rennen{background:linear-gradient(#8fd3ff 0,#cdeeff 34%,#7cc25a 34%,#5ea83f 100%)}
+.art.rennen .ln{position:absolute;left:0;right:0;height:1.5px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.7) 0 8px,transparent 0 14px)}
+.art.rennen .fin{position:absolute;right:14%;top:34%;bottom:0;width:10px;background:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0) 0 0/10px 10px}
+.art.rennen .an{position:absolute;font-size:38px;line-height:1;transform:scaleX(-1);filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.art.rennen .q{position:absolute;top:12px;left:16px;font:800 26px/1 var(--round);color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.3)}
 .art.werwolf{background:radial-gradient(120% 90% at 70% 10%,#24336f,#0d1435 55%,#060914)}
 .art.werwolf .moon{position:absolute;top:22px;right:22%;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffbe8,#f2e6b8 55%,#cdbd85);box-shadow:0 0 40px 10px rgba(255,240,190,.25)}
 .art.werwolf .wolf{position:relative;font-size:64px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6));z-index:1;margin-top:10px}
@@ -115,6 +120,14 @@ body{min-height:100dvh}
         </div>
         <div class="gbody"><div class="t"><div class="gmeta">4–16 Spieler</div><h2>Werwolf</h2><p>Geheime Rollen, die App leitet. Wettet, wer der Wolf ist.</p></div><button class="btn pill" data-new="M">Eröffnen</button></div>
       </article>
+      <article class="game">
+        <div class="art rennen" aria-hidden="true">
+          <div class="q">7,5×</div>
+          <div class="ln" style="top:56%"></div><div class="ln" style="top:78%"></div><div class="fin"></div>
+          <span class="an" style="left:58%;top:38%">🐇</span><span class="an" style="left:40%;top:60%">🐌</span><span class="an" style="left:22%;top:80%;font-size:34px">🐄</span>
+        </div>
+        <div class="gbody"><div class="t"><div class="gmeta">1–16 Spieler</div><h2>Tierrennen</h2><p>Verrückte Tiere, Live-Quoten. Sieg, Platz oder Zweierwette.</p></div><button class="btn pill" data-new="T">Eröffnen</button></div>
+      </article>
     </div>
   </section>
 
@@ -169,7 +182,7 @@ body{min-height:100dvh}
 </div>
 
 <script src="turn-config.js?v=1796700001"></script>
-<script src="common.js?v=1796700001"></script>
+<script src="common.js?v=1796700002"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
