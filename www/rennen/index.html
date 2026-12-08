@@ -9,7 +9,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
-<link rel="stylesheet" href="../ui.css?v=1796700001">
+<link rel="stylesheet" href="../ui.css?v=1796700005">
 <style>
 /* Tierrennen im Apple-Stil: Navigation und Karten wie die anderen Spiele, die Rennbahn selbst bunt wie ein Jahrmarkt-Wiesenrennen. */
 body{min-height:100dvh;overflow-x:clip}
@@ -46,70 +46,71 @@ input{padding:0 14px;border:0;background:var(--bg2);color:var(--label)}
 .status .t small{display:block;font-weight:400;color:var(--label2);font-size:14px}
 .status .live{background:var(--red);color:#fff;font:700 12px/1 var(--font);padding:5px 8px;border-radius:6px;letter-spacing:.04em}
 .status button{min-height:36px;border-radius:99px;font-size:15px}
-/* Rennbahn */
-.track{position:relative;border-radius:18px;overflow:hidden;background:#7cc25a;box-shadow:0 14px 34px rgba(0,0,0,.22);margin-bottom:14px;user-select:none;-webkit-user-select:none}
-.sky{height:44px;position:relative;background:linear-gradient(#8fd3ff,#cdeeff);overflow:hidden}
-.sky .flags{position:absolute;left:0;right:0;top:4px;height:22px;background:
-  conic-gradient(from 150deg at 50% 0,transparent 0 60deg,#0000 0) ;}
-.sky svg{position:absolute;inset:0;width:100%;height:100%}
-.sky .crowd{position:absolute;left:0;right:0;bottom:0;height:18px;font-size:15px;line-height:18px;white-space:nowrap;overflow:hidden;letter-spacing:2px;opacity:.9}
-.lanes{position:relative;padding:4px 0}
-.lane{position:relative;height:38px;display:flex;align-items:center}
-.lane:nth-child(odd){background:rgba(255,255,255,.07)}
-.lane+.lane{border-top:1.5px dashed rgba(255,255,255,.55)}
-.lane .no{position:absolute;left:6px;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font:800 13px/1 var(--round);z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.lane .nm{position:absolute;left:66px;font:700 13px/1 var(--round);color:rgba(20,60,10,.55);white-space:nowrap;transition:opacity .4s}
+/* Rennbahn: ruhige Karte wie die Bilder der Startseite, Rasen mit Mähstreifen, in dunkel eine Abendbahn */
+.track{position:relative;border-radius:22px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:8px;user-select:none;-webkit-user-select:none;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 36px,transparent 0 72px),linear-gradient(160deg,#6cc46a,#3f9a4c 60%,#2f8441)}
+@media (prefers-color-scheme:dark){.track{background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 36px,transparent 0 72px),linear-gradient(160deg,#1f5a34,#143f25 60%,#0d2c1a)}}
+.lanes{position:relative;padding:8px 0}
+.lane{position:relative;height:40px;display:flex;align-items:center}
+.lane+.lane::before{content:"";position:absolute;left:12px;right:12px;top:0;border-top:1px solid rgba(255,255,255,.18)}
+.lane .no{position:absolute;left:10px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 var(--round);z-index:2;opacity:.9}
+.lane .nm{position:absolute;left:76px;font:600 13px/1 var(--font);color:rgba(255,255,255,.75);white-space:nowrap;transition:opacity .4s}
 .track.running .lane .nm{opacity:0}
-.runner{position:absolute;left:30px;top:2px;width:34px;height:34px;display:grid;place-items:center;font-size:28px;line-height:1;z-index:3;will-change:transform}
-.runner .e{display:block;transform:scaleX(-1)}
-.track.running .runner .e{animation:hop .36s ease-in-out infinite alternate}
-.runner.still .e{animation:none!important}
-@keyframes hop{to{transform:scaleX(-1) translateY(-3px) rotate(4deg)}}
-.runner .bub{position:absolute;bottom:22px;left:18px;font-size:16px;background:#fff;border-radius:10px;padding:1px 4px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap}
-.runner .rk{position:absolute;right:-8px;top:-2px;font:800 11px/1 var(--round);background:#ffd24a;color:#3a2600;border-radius:99px;padding:2px 5px}
-.gate{position:absolute;left:30px;top:0;bottom:0;width:3px;background:repeating-linear-gradient(#fff 0 6px,#c33 0 12px);opacity:.8}
-.finish{position:absolute;right:16px;top:0;bottom:0;width:10px;background:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0) 0 0/10px 10px;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
-.prog{position:absolute;left:0;bottom:0;height:3px;background:#ffd24a;transition:width .25s linear}
-.order{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:rgba(0,0,0,.18);color:#fff;font:600 14px/1.2 var(--round);white-space:nowrap;scrollbar-width:none}
-.order span{display:inline-flex;align-items:center;gap:3px}
-.order b{opacity:.75;font-size:12px}
+.tok{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 2.5px var(--c),0 3px 8px rgba(0,0,0,.28);font-size:19px;line-height:1;flex:none}
+@media (prefers-color-scheme:dark){.tok{background:#2c2c2e}}
+.tok .e{display:block;transform:scaleX(-1)}
+.runner{position:absolute;left:36px;top:4px;z-index:3;will-change:transform}
+.track.running .runner .tok .e{animation:hop .36s ease-in-out infinite alternate}
+.runner.still .tok .e{animation:none!important}
+@keyframes hop{to{transform:scaleX(-1) translateY(-2px) rotate(5deg)}}
+.runner .bub{position:absolute;bottom:24px;left:20px;font-size:13px;background:var(--bg2);border-radius:99px;padding:2px 6px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
+.runner .rk{position:absolute;right:-6px;top:-5px;min-width:16px;height:16px;display:grid;place-items:center;font:800 10px/1 var(--round);background:var(--gold);color:var(--on-gold);border-radius:99px;padding:0 4px}
+.gate{position:absolute;left:36px;top:8px;bottom:8px;width:2px;background:rgba(255,255,255,.35);border-radius:2px}
+.finish{position:absolute;right:14px;top:8px;bottom:8px;width:8px;border-radius:2px;opacity:.85;background:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0) 0 0/8px 8px}
+.prog{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);transition:width .25s linear}
+.order{display:flex;gap:10px;overflow-x:auto;padding:9px 14px 11px;background:rgba(0,0,0,.16);color:#fff;font:600 13px/1 var(--round);white-space:nowrap;scrollbar-width:none}
+.order span{display:inline-flex;align-items:center;gap:4px}
+.order b{opacity:.7}
+.comm{min-height:20px;margin:0 6px 14px;color:var(--label2);font-size:15px;text-align:center}
 .track.running{position:sticky;top:calc(47px + env(safe-area-inset-top));z-index:4}
-@media (max-width:600px){.lane{height:30px}.runner{top:0;width:30px;height:30px;font-size:24px}.lane .no{width:20px;height:20px;font-size:12px}.sky{height:32px}.sky .crowd{font-size:12px;height:14px;line-height:14px}.order{padding:6px 10px}}
-.comm{min-height:22px;padding:7px 12px;background:#2f6d1e;color:#eaffd9;font-size:14px;font-weight:600}
-/* Wettschein */
-.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--fill);border-radius:9px;padding:2px;margin:10px 0 6px}
+@media (max-width:600px){.lane{height:32px}.runner{top:2px}.tok{width:28px;height:28px;font-size:16px}.lane .no{width:18px;height:18px;font-size:10px;left:8px}.lane .nm{left:70px}}
+/* Wettschein: iOS-Liste, Quoten als goldene Pillen */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--fill);border-radius:9px;padding:2px;margin:12px 0 6px}
 .seg button{min-height:32px;border-radius:7px;background:none;color:var(--label);font-size:14px;font-weight:600;padding:0}
 .seg button.on{background:var(--bg2);box-shadow:0 2px 6px rgba(0,0,0,.15)}
 @media (prefers-color-scheme:dark){.seg button.on{background:#636366}}
-.hint{font-size:14px;color:var(--label2);margin:4px 2px 8px}
-.rlist{display:grid}
-.ru{display:grid;grid-template-columns:24px 34px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 6px;border-top:.5px solid var(--sep);border-radius:10px;cursor:pointer;background:none;color:inherit;text-align:left;min-height:56px;font-weight:400;width:100%}
-.ru:first-child{border-top-color:transparent}
-.ru.sel{background:color-mix(in srgb,var(--gold) 14%,transparent);border-top-color:transparent}
-.ru.sel+.ru{border-top-color:transparent}
-.ru .no{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font:800 13px/1 var(--round)}
-.ru .e{font-size:28px;line-height:1;display:inline-block;transform:scaleX(-1)}
+.hint{font-size:13px;color:var(--label2);margin:6px 4px 8px}
+.rlist{display:grid;background:var(--bg);border-radius:12px;overflow:hidden}
+@media (prefers-color-scheme:dark){.rlist{background:var(--bg3)}}
+.ru{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:1px 12px;align-items:center;padding:9px 12px;cursor:pointer;background:none;color:inherit;text-align:left;min-height:58px;font-weight:400;width:100%;border-radius:0}
+.ru+.ru::before{content:"";position:absolute;top:0;left:52px;right:0;border-top:.5px solid var(--sep)}
+.ru .tok{grid-row:1/3}
 .ru .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ru .q{grid-column:3;font-size:13px;color:var(--label2);line-height:1.25}
-.ru .od{grid-row:1/3;grid-column:4;min-width:64px;text-align:center;font:700 17px/1 var(--round);font-variant-numeric:tabular-nums;background:var(--fill);border-radius:10px;padding:9px 8px;transition:background .3s}
-.ru .od.up{background:color-mix(in srgb,var(--green) 25%,transparent)}
-.ru .od.down{background:color-mix(in srgb,var(--red) 22%,transparent)}
-.ru .pk{display:inline-block;min-width:22px;margin-left:6px;font:800 12px/1 var(--round);background:var(--gold);color:var(--on-gold);border-radius:99px;padding:3px 6px;vertical-align:2px}
-.ru .fm{font-size:12px;font-weight:700}
-.ru.out{opacity:.45}
-.amts{display:flex;gap:6px;margin:12px 0 10px}
+.ru .q{grid-column:2;font-size:13px;color:var(--label2);line-height:1.25}
+.ru .od{grid-row:1/3;grid-column:3;min-width:68px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:3px;font:700 16px/1 var(--round);font-variant-numeric:tabular-nums;border-radius:99px;padding:0 12px;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
+.ru .od i{font-style:normal;font-size:10px}
+.ru .od i.up{color:var(--green)}.ru .od i.down{color:var(--red)}
+.ru.sel .od{background:var(--gold);color:var(--on-gold)}
+.ru.sel .od i{color:inherit}
+.ru .pk{display:inline-block;margin-left:6px;font:800 11px/1 var(--round);background:var(--gold);color:var(--on-gold);border-radius:99px;padding:3px 6px;vertical-align:2px}
+.ru .fm{font-weight:600}
+.ru.out{opacity:.4}
+.ru:disabled{opacity:.55}
+.amts{display:flex;gap:8px;margin:14px 0 12px}
 .amts button{flex:1 1 0;min-height:36px;border-radius:99px;background:var(--fill);color:var(--label);font-size:15px;padding:0}
 .amts button.on{background:var(--gold);color:var(--on-gold)}
 .bal{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .bal b{font:700 28px/1 var(--round);color:var(--gold);font-variant-numeric:tabular-nums}
-#betBtn{width:100%;min-height:52px;font-size:17px;border-radius:14px;line-height:1.2}
+#betBtn{width:100%;min-height:54px;font-size:17px;border-radius:14px;line-height:1.2}
 #betBtn small{display:block;font-weight:500;font-size:13px;opacity:.85}
-.mybets{display:grid;gap:6px;margin-top:12px}
+.mybets{display:grid;margin-top:14px;background:var(--bg);border-radius:12px;overflow:hidden}
+@media (prefers-color-scheme:dark){.mybets{background:var(--bg3)}}
 .mybets:empty{display:none}
-.mb{display:flex;gap:8px;align-items:center;font-size:15px;background:var(--fill);border-radius:10px;padding:8px 10px}
+.mb{position:relative;display:flex;gap:8px;align-items:center;font-size:15px;padding:10px 12px}
+.mb+.mb::before{content:"";position:absolute;top:0;left:12px;right:0;border-top:.5px solid var(--sep)}
 .mb .x{flex:1}
-.mb .w{font-weight:700;white-space:nowrap}
-.mb .tag{font-size:11px;font-weight:700;background:var(--red);color:#fff;border-radius:5px;padding:2px 5px;margin-left:4px;vertical-align:1px}
+.mb .w{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mb .tag{font-size:10px;font-weight:700;background:var(--red);color:#fff;border-radius:4px;padding:2px 4px;margin-left:5px;vertical-align:1px}
 /* Spieler und Ticker */
 .plist{display:grid}
 .pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:11px 0;border-top:.5px solid var(--sep)}
@@ -121,19 +122,36 @@ input{padding:0 14px;border:0;background:var(--bg2);color:var(--label)}
 .feed:empty::before{content:"Noch keine Wetten.";color:var(--label3)}
 .feed .big{font-weight:700}
 .toast{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;background:var(--bg2);color:var(--label);padding:12px 18px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.25);font-weight:700;max-width:calc(100% - 32px);text-align:center}
-.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;padding:10px 0 4px}
-.podium div{display:grid;justify-items:center;gap:4px;font:700 13px/1.1 var(--round);text-align:center;max-width:31%}
-.podium .e{font-size:40px;transform:scaleX(-1)}
-.podium .st{width:74px;border-radius:8px 8px 0 0;display:grid;place-items:center;font:800 22px/1 var(--round);color:#3a2600}
-.podium .p1 .st{height:58px;background:linear-gradient(#ffe27a,#e0a100)}
-.podium .p2 .st{height:42px;background:linear-gradient(#f0f0f0,#b9bec6)}
-.podium .p3 .st{height:30px;background:linear-gradient(#f3c79b,#c07a3c)}
-.rules{font-size:14px;color:var(--label2);margin:0;padding-left:18px}
-.rules li{margin:3px 0}
+/* Ergebnis: Einblendung von unten wie die Namensabfrage */
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:560px;max-height:88dvh;overflow:auto;margin:0 auto;background:var(--bg);border-radius:14px 14px 0 0;padding:8px 18px calc(22px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.sheet.on{transform:none}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--label3);margin:0 auto 12px}
+.sheet h3{margin:0 0 2px;font-size:20px;text-align:center}
+.sheet .sub{margin:0 0 6px;text-align:center;color:var(--label2);font-size:15px}
+.sheet .go{width:100%;margin-top:16px;min-height:50px}
+@media (prefers-reduced-motion:reduce){.sheet,.scrim{transition:none}}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;padding:14px 0 0}
+.podium div{display:grid;justify-items:center;gap:6px;font:600 13px/1.15 var(--font);text-align:center;width:96px}
+.podium .tok{width:52px;height:52px;font-size:30px}
+.podium .st{width:84px;border-radius:10px 10px 0 0;display:grid;place-items:center;font:800 22px/1 var(--round);color:var(--label2);background:var(--bg2)}
+.podium .p1 .st{height:62px;background:linear-gradient(var(--gold-hi),var(--gold));color:var(--on-gold)}
+.podium .p2 .st{height:44px}
+.podium .p3 .st{height:30px}
+.myres{text-align:center;margin:16px 0 0;font:700 26px/1.2 var(--round);font-variant-numeric:tabular-nums}
+.myres small{display:block;font:400 15px/1.3 var(--font);color:var(--label2);margin-top:4px}
+.sheet .mybets{background:var(--bg2)}
+.rules{font-size:15px;margin:6px 0 0;padding-left:20px;display:grid;gap:8px}
+.ani{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.ani div{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--label2)}
+.ani b{display:block;color:var(--label);font-size:14px}
+.nav .l{display:flex;align-items:center}
+.nav #guideBtn{background:none;padding:0 6px;min-height:40px;font-size:18px}
 </style>
 </head>
 <body>
-<nav class="nav"><div class="in"><a class="back" href="../index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><h1>Tierrennen</h1><span class="r"><button id="leaveBtn">Verlassen</button></span></div></nav>
+<nav class="nav"><div class="in"><span class="l"><a class="back" href="../index.html"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><button id="guideBtn" aria-label="Anleitung">📖</button></span><h1>Tierrennen</h1><span class="r"><button id="leaveBtn">Verlassen</button></span></div></nav>
 <div class="wrap">
   <div class="code hide" id="codeBox"><b id="codeTxt"></b><button id="inviteBtn">Freunde einladen</button></div>
 
@@ -151,17 +169,11 @@ input{padding:0 14px;border:0;background:var(--bg2);color:var(--label)}
     <div class="msg" id="gameMsg"></div>
     <div class="status"><div class="t" id="stTxt">–</div><span class="live hide" id="liveTag">LIVE</span><button class="hide" id="goBtn">Startschuss</button></div>
     <div class="track" id="track">
-      <div class="sky" aria-hidden="true">
-        <svg viewBox="0 0 400 44" preserveAspectRatio="none"><path d="M0 6 Q50 18 100 6 T200 6 T300 6 T400 6" fill="none" stroke="#6b5a3a" stroke-width="1"/>
-          <g id="flags"></g></svg>
-        <div class="crowd" id="crowd"></div>
-      </div>
       <div class="lanes" id="lanes"><div class="gate"></div><div class="finish"></div></div>
       <div class="order" id="order" aria-live="off"></div>
-      <div class="comm" id="comm" aria-live="polite"></div>
       <div class="prog" id="prog" style="width:0"></div>
     </div>
-    <div id="podium"></div>
+    <div class="comm" id="comm" aria-live="polite"></div>
 
     <div class="panel">
       <div class="bal"><h2 style="font-size:20px">Wettschein</h2><span><span class="muted small">Deine Chips </span><b id="myChips">–</b></span></div>
@@ -175,21 +187,27 @@ input{padding:0 14px;border:0;background:var(--bg2);color:var(--label)}
     </div>
     <div class="panel"><h2 style="font-size:20px;margin-bottom:4px">Im Raum</h2><div class="plist" id="plist"></div></div>
     <div class="panel"><h2 style="font-size:20px;margin-bottom:8px">Wett-Ticker</h2><div class="feed" id="feed" aria-live="polite"></div></div>
-    <div class="panel"><h2 style="font-size:20px;margin-bottom:6px">So geht's</h2>
-      <ul class="rules">
-        <li><b>Sieg:</b> Dein Tier gewinnt. <b>Platz:</b> Dein Tier kommt unter die ersten drei. <b>Zweierwette:</b> Erster und Zweiter in der richtigen Reihenfolge.</li>
-        <li>Die Quote gilt so, wie sie beim Setzen angezeigt wird. Einsatz × Quote wird ausbezahlt.</li>
-        <li>Auch während des Rennens kannst du nachsetzen. Die Quoten ändern sich live, bis das erste Tier 80 % der Strecke geschafft hat.</li>
-        <li>Nach der ersten Wette läuft ein Countdown von 30 Sekunden. Der Gastgeber kann auch früher starten.</li>
-      </ul>
-    </div>
     <p class="small muted hide" id="hostNote" style="text-align:center">Du bist Gastgeber: Lass diese Seite offen und im Vordergrund, solange ihr spielt.</p>
   </section>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="resSheet" role="dialog" aria-modal="true" aria-labelledby="resH"><div class="grab"></div><div id="resBox"></div><button class="go" id="resOk">Weiter</button></div>
+<div class="sheet" id="guideSheet" role="dialog" aria-modal="true" aria-labelledby="guideH"><div class="grab"></div>
+  <h3 id="guideH">So geht's</h3><p class="sub">Acht Tiere, eine Strecke, eure Chips.</p>
+  <ol class="rules">
+    <li><b>Sieg:</b> Dein Tier gewinnt. <b>Platz:</b> Es kommt unter die ersten drei. <b>Zweierwette:</b> Erster und Zweiter in der richtigen Reihenfolge.</li>
+    <li>Die Quote gilt so, wie sie beim Setzen angezeigt wird. Ausbezahlt wird Einsatz × Quote.</li>
+    <li>Auch während des Rennens kannst du nachsetzen. Die Quoten ändern sich live, bis das erste Tier 80 % der Strecke geschafft hat.</li>
+    <li>Nach der ersten Wette läuft ein Countdown von 30 Sekunden. Der Gastgeber kann auch früher starten.</li>
+  </ol>
+  <h3 style="margin-top:18px;text-align:left;font-size:17px">Die Tiere und ihre Macken</h3>
+  <div class="ani" id="aniList"></div>
+  <button class="go" id="guideOk">Los geht's</button>
 </div>
 <script src="../peerjs.min.js"></script>
 <script src="../turn-config.js?v=1796700001"></script>
 <script src="../common.js?v=1796700002"></script>
-<script src="engine.js?v=1796700001"></script>
+<script src="engine.js?v=1796700002"></script>
 <script>
 {
 const R = window.RennEngine;
@@ -208,7 +226,7 @@ const SIMS = 800;
 let myId = FG.store.get('poker-id');
 if (!myId) { myId = Array.from({length: 16}, () => Math.floor(FG.rand() * 36).toString(36)).join(''); FG.store.set('poker-id', myId); }
 let code = null, isHost = false, st = null, peer = null, conns = new Map(), hostConn = null, connected = false, everConnected = false;
-let retryT = null, openT = null, fails = 0, amt = FG.store.get('rennen-amt') || 25, kind = 'win', pick = [], shownFeed = null, builtRace = 0, lastOdds = {}, seenEv = '', lastLead = -1, lastBc = 0, skew = 0, rowKey = '', closedSaid = 0;
+let retryT = null, openT = null, fails = 0, amt = FG.store.get('rennen-amt') || 25, kind = 'win', pick = [], shownFeed = null, builtRace = 0, lastOdds = {}, seenEv = '', shownRes = 0, lastLead = -1, lastBc = 0, skew = 0, rowKey = '', closedSaid = 0;
 const present = new Set();
 
 $('nameIn').value = FG.store.get('poker-name') || '';
@@ -219,6 +237,7 @@ function showGame() {
   if (!FG.IS_APP) history.replaceState(null, '', location.pathname + location.search + '#' + code);
   $('startView').classList.add('hide'); $('gameView').classList.remove('hide'); $('codeBox').classList.remove('hide');
   $('codeTxt').textContent = code; $('hostNote').classList.toggle('hide', !isHost);
+  if (!FG.store.get('rennen-guide')) { FG.store.set('rennen-guide', 1); setTimeout(() => openSheet('guideSheet'), 400); }
 }
 
 /* ---------- Gastgeber ---------- */
@@ -332,21 +351,15 @@ function send(d) {
 /* ---------- Rennbahn ---------- */
 const A = k => R.BYK[k];
 const badge = i => `<span class="no" style="background:${COL[i][0]};color:${COL[i][1]}">${i + 1}</span>`;
-(function sky() {
-  const cs = ['#e53935', '#fdd835', '#1e63d6', '#2e9e44', '#fb8c00', '#ec5fa8'];
-  let g = ''; for (let i = 0; i < 20; i++) { const x = i * 20 + 4, y = 6 + 12 * Math.sin(((x + 3) % 100) / 100 * Math.PI) * .5; g += `<path d="M${x} ${y} l6 0 l-3 9z" fill="${cs[i % cs.length]}"/>`; }
-  $('flags').innerHTML = g;
-  const fans = ['🙋', '🙆', '🧑', '👩', '🧔', '👱', '🙌', '👏', '🎩', '🧢'];
-  $('crowd').textContent = Array.from({length: 60}, (_, i) => fans[(i * 7) % fans.length]).join('');
-})();
+const tok = (k, i) => `<span class="tok" style="--c:${i < 0 ? 'var(--gold)' : COL[i][0] === '#fafafa' ? '#b9bec6' : COL[i][0]}"><span class="e">${A(k).e}</span></span>`;
 function buildTrack(r) {
   builtRace = r.no;
-  const lanes = r.runners.map((x, i) => `<div class="lane">${badge(i)}<span class="nm">${esc(A(x.k).n)}</span><div class="runner" id="rn${i}"><span class="e">${A(x.k).e}</span></div></div>`).join('');
+  const lanes = r.runners.map((x, i) => `<div class="lane">${badge(i)}<span class="nm">${esc(A(x.k).n)}</span><div class="runner" id="rn${i}">${tok(x.k, i)}</div></div>`).join('');
   $('lanes').innerHTML = lanes + '<div class="gate"></div><div class="finish"></div>';
   seenEv = '';
 }
 function placeRunners(r) {
-  const w = $('lanes').clientWidth, span = w - 30 - 34 - 12;
+  const w = $('lanes').clientWidth, span = w - 36 - (w < 600 ? 28 : 32) - 20;
   r.runners.forEach((x, i) => {
     const el = $('rn' + i); if (!el) return;
     const f = Math.min(1, x.pos / R.L);
@@ -410,7 +423,7 @@ function formTag(f) { return f >= 1.03 ? '<span class="fm plus">▲ topfit</span
 function render() {
   if (!st || !st.race) return;
   const r = st.race, me = st.players.find(p => p.id === myId);
-  if (builtRace !== r.no) { buildTrack(r); pick = []; lastOdds = {}; $('podium').innerHTML = ''; }
+  if (builtRace !== r.no) { buildTrack(r); pick = []; lastOdds = {};  }
   $('track').classList.toggle('running', r.phase === 'race');
   placeRunners(r);
   // Status
@@ -432,16 +445,9 @@ function render() {
   else if (r.ticks < 3) { $('comm').textContent = '🎙️ Und sie sind gestartet!'; lastLead = -1; }
   else if (r.open && liveOrder(r)[0] !== lastLead) { const ld = liveOrder(r)[0]; if (lastLead >= 0 && r.ticks > 8) $('comm').textContent = `🎙️ ${A(r.runners[ld].k).n} übernimmt die Führung!`; lastLead = ld; }
   else if (!r.open && closedSaid !== r.no) { closedSaid = r.no; $('comm').textContent = '🎙️ Die Wetten sind geschlossen, gleich ist Zielgerade!'; }
-  // Podest
-  if (r.phase === 'done' && !$('podium').innerHTML) {
-    const pos = [1, 0, 2].map(n => r.order[n]);
-    $('podium').innerHTML = `<div class="panel"><div class="podium">${pos.map((i, j) => { const n = [2, 1, 3][j]; return `<div class="p${n}"><span class="e">${A(r.runners[i].k).e}</span>${esc(A(r.runners[i].k).n)}<div class="st">${n}</div></div>`; }).join('')}</div>
-      <p style="text-align:center;margin:8px 0 0;font-weight:700" id="myRes"></p></div>`;
-    const d = r.result && r.result[myId];
-    const mr = $('myRes');
-    if (d == null) { mr.textContent = 'Du hast in diesem Rennen nicht gewettet.'; mr.className = 'muted'; }
-    else { mr.textContent = d >= 0 ? `Du gewinnst ${fmt(d)} Chips!` : `Leider ${fmt(-d)} Chips verloren.`; mr.className = d >= 0 ? 'plus' : 'minus'; if (d > 0) toast(`🎉 +${fmt(d)} Chips!`); }
-  }
+  // Ergebnis-Einblendung
+  if (r.phase === 'done' && shownRes !== r.no) { shownRes = r.no; showResult(r); }
+  if (r.phase !== 'done' && $('resSheet').classList.contains('on')) closeSheets();
   // Wettschein
   $('myChips').textContent = me ? fmt(me.chips) : '–';
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
@@ -452,7 +458,7 @@ function render() {
   const rk = r.no + kind + canBet;
   if (rk !== rowKey) {
     rowKey = rk; lastOdds = {};
-    $('rlist').innerHTML = r.runners.map((x, i) => { const a = A(x.k); return `<button class="ru" data-i="${i}"${canBet ? '' : ' disabled'}>${badge(i)}<span class="e">${a.e}</span><span class="n">${esc(a.n)}<span class="pk hide"></span></span><span class="od">–</span><span class="q">${esc(a.q)} · ${formTag(x.form)}</span></button>`; }).join('');
+    $('rlist').innerHTML = r.runners.map((x, i) => { const a = A(x.k); return `<button class="ru" data-i="${i}"${canBet ? '' : ' disabled'}>${tok(x.k, i)}<span class="n">${i + 1} · ${esc(a.n)}<span class="pk hide"></span></span><span class="od">–</span><span class="q">${esc(a.q)} · ${formTag(x.form)}</span></button>`; }).join('');
     document.querySelectorAll('.ru').forEach(b => b.onclick = () => onPick(+b.dataset.i));
   }
   document.querySelectorAll('.ru').forEach(b => {
@@ -462,8 +468,7 @@ function render() {
     if (L0 && o && o !== L0.o) L0.cls = o > L0.o ? 'up' : 'down';
     const cls = !o ? '' : L0 && L0.o === o ? L0.cls : (L0 && o !== L0.o ? (o > L0.o ? 'up' : 'down') : '');
     lastOdds[key] = {o, cls};
-    od.className = 'od ' + (cls || '');
-    od.textContent = kind === 'pair' && pk === 0 && pick.length === 1 ? '1.' : fo(o);
+    od.innerHTML = kind === 'pair' && pk === 0 && pick.length === 1 ? '1.' : fo(o) + (cls ? `<i class="${cls}">${cls === 'up' ? '▲' : '▼'}</i>` : '');
     b.classList.toggle('sel', pk >= 0);
     pkEl.classList.toggle('hide', !(kind === 'pair' && pk >= 0)); pkEl.textContent = (pk + 1) + '.';
     const nd = kind === 'plc' ? 3 : 1; b.classList.toggle('out', r.phase !== 'bet' && r.order.length >= nd && !r.order.slice(0, nd).includes(i));
@@ -505,6 +510,21 @@ function render() {
   if (shownFeed === null) shownFeed = st.feedN;
   if (st.feedN > shownFeed) { st.feed.slice(-(st.feedN - shownFeed)).forEach(e => { if (e.pay && e.d >= 500 && e.id !== myId) toast(`🎉 ${e.name} räumt ab: +${fmt(e.d)} Chips!`); }); shownFeed = st.feedN; }
 }
+function showResult(r) {
+  const pos = [1, 0, 2].map(n => r.order[n]), w = r.runners[r.order[0]];
+  const d = r.result && r.result[myId], mine = r.bets.filter(b => b.id === myId);
+  const res = d == null ? `<p class="myres" style="font-size:17px;color:var(--label2)">Du hast diesmal nicht gewettet.</p>`
+    : `<p class="myres ${d >= 0 ? 'plus' : 'minus'}">${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))} Chips<small>${d > 0 ? 'Gut getippt!' : d === 0 ? 'Einsatz zurück.' : 'Nächstes Mal klappt es.'}</small></p>`;
+  $('resBox').innerHTML = `<h3 id="resH">${A(w.k).n} gewinnt!</h3><p class="sub">Rennen ${r.no}</p>
+    <div class="podium">${pos.map((i, j) => { const n = [2, 1, 3][j]; return `<div class="p${n}">${tok(r.runners[i].k, i)}${esc(A(r.runners[i].k).n)}<div class="st">${n}</div></div>`; }).join('')}</div>${res}
+    <div class="mybets">${mine.map(b => `<div class="mb"><span class="x">${KIND[b.kind]}: ${b.kind === 'pair' ? A(r.runners[b.a].k).e + ' vor ' + A(r.runners[b.b].k).e : A(r.runners[b.a].k).e + ' ' + esc(A(r.runners[b.a].k).n)} · ${fmt(b.amt)} zu ${fo(b.o)}</span>${b.win ? `<span class="w plus">+${fmt(b.win)}</span>` : `<span class="w minus">−${fmt(b.amt)}</span>`}</div>`).join('')}</div>`;
+  openSheet('resSheet');
+}
+function openSheet(id) { closeSheets(); $('scrim').classList.add('on'); $(id).classList.add('on'); }
+function closeSheets() { $('scrim').classList.remove('on'); document.querySelectorAll('.sheet').forEach(x => x.classList.remove('on')); }
+$('scrim').onclick = closeSheets; $('resOk').onclick = closeSheets; $('guideOk').onclick = closeSheets;
+$('aniList').innerHTML = R.ANIMALS.map((a, i) => `<div>${tok(a.k, -1)}<span><b>${esc(a.n)}</b>${esc(a.q)}</span></div>`).join('');
+$('guideBtn').onclick = () => openSheet('guideSheet');
 function toast(t) {
   const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
   d.animate([{opacity: 0, transform: 'translate(-50%,-12px)'}, {opacity: 1, transform: 'translate(-50%,0)', offset: .1}, {opacity: 1, offset: .85}, {opacity: 0}], {duration: reduce() ? 2500 : 3500}).onfinish = () => d.remove();
